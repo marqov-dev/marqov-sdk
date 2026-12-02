@@ -359,7 +359,7 @@ def _temporal_snapshot(payloads: dict[str, str], call: TaskCall) -> ArgumentSnap
         for key, value in call.kwargs.items():
             encoded = _encode_input(call.func_name, f"keyword argument {key!r}", value)
             encoded_kwargs[key] = _own_encoding(encoded, payloads)
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 - recorded, raised again at dispatch
         return ArgumentSnapshot.failure(
             TEMPORAL_ARGUMENT_ENCODER, exc, call.dependencies, (encoded_args, encoded_kwargs)
         )
@@ -391,7 +391,7 @@ def _snapshot_call(graph: TransportGraph, call: TaskCall) -> ArgumentSnapshot:
             return ArgumentSnapshot(encoder=None, status="absent", dependencies=call.dependencies)
         try:
             value = encoder(call)
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - recorded for the consumer, not raised
             return ArgumentSnapshot.failure(name, exc, call.dependencies)
         return ArgumentSnapshot(
             encoder=name, status="ok", value=value, dependencies=call.dependencies
@@ -446,7 +446,10 @@ def _recorded_inputs(node: TaskNode, snapshot: ArgumentSnapshot) -> tuple[list[A
     encoded_args, encoded_kwargs = snapshot.value
 
     def checked(label: str, encoded: Any) -> int:
-        size = _encoded_size(encoded)
+        try:
+            size = _encoded_size(encoded)
+        except TypeError as exc:
+            raise TypeError(f"Task {name!r}: {label} cannot be sent to the task: {exc}") from exc
         if size > MAX_RESULT_BYTES:
             raise ValueError(
                 f"Task {name!r}: {label} encodes to {size} bytes, over the "
@@ -518,10 +521,12 @@ def task(
         result = asyncio.run(measure(circuit))  # right, from sync code
 
     The workflow being built is tracked per context, and a plain
-    ``threading.Thread`` starts with an empty one. A task called from such a
-    thread inside a ``@workflow`` therefore runs immediately, like a call
-    outside a workflow, and is not recorded in the graph. Call tasks from the
-    workflow function's own thread.
+    ``threading.Thread`` starts with an empty one unless Python is set to let
+    threads inherit the context (``-X thread_inherit_context``, the default on
+    free-threaded builds from 3.14). Without that, a task called from such a
+    thread inside a ``@workflow`` runs immediately, like a call outside a
+    workflow, and is not recorded in the graph. Call tasks from the workflow
+    function's own thread.
 
     Args:
         func: The function to decorate.
@@ -600,6 +605,9 @@ def task(
                 node_id = generate_node_id()
                 node_args = [_serialize_arg(arg) for arg in args]
                 node_kwargs = {k: _serialize_arg(v) for k, v in kwargs.items()}
+                # Before the encoder runs, so it never sees a call that then
+                # fails to become a node.
+                func_ref = _func_ref()
                 # Record the arguments now, with the one encoder in force, so a
                 # later change to the caller's objects cannot change what this
                 # call's consumer receives. Nothing is decoded here.
@@ -618,7 +626,7 @@ def task(
                 node = TaskNode(
                     id=node_id,
                     func_name=fn.__name__,
-                    func_ref=_func_ref(),
+                    func_ref=func_ref,
                     args=node_args,
                     kwargs=node_kwargs,
                     config=config,

@@ -12,6 +12,7 @@ to dispatch is covered.
 
 from __future__ import annotations
 
+import contextlib
 from typing import Any
 
 import numpy as np
@@ -104,16 +105,15 @@ async def test_each_task_receives_its_arguments_as_they_were_at_the_call():
     from marqov.workflows.activity import execute_task, prepare_node_inputs
     from marqov.workflows.temporal_workflow import JobWorkflow
 
-    async with await WorkflowEnvironment.start_time_skipping() as env:
-        async with Worker(
-            env.client,
-            task_queue="marqov-workflows",
-            workflows=[JobWorkflow],
-            activities=[execute_task, prepare_node_inputs],
-            workflow_runner=UnsandboxedWorkflowRunner(),
-        ):
-            dispatch = sweep()
-            by_node = await dispatch.run(env.client)
+    async with await WorkflowEnvironment.start_time_skipping() as env, Worker(
+        env.client,
+        task_queue="marqov-workflows",
+        workflows=[JobWorkflow],
+        activities=[execute_task, prepare_node_inputs],
+        workflow_runner=UnsandboxedWorkflowRunner(),
+    ):
+        dispatch = sweep()
+        by_node = await dispatch.run(env.client)
 
     # run() returns results by node id; nodes are recorded in call order.
     result = dict(zip(LABELS, (by_node[node_id] for node_id in dispatch.graph.nodes)))
@@ -297,7 +297,7 @@ def test_an_exception_group_from_a_reducer_keeps_no_frame_alive():
     gc.collect()
     assert refs[-1]() is None
 
-    with pytest.raises(Exception):
+    with pytest.raises(TypeError):
         dispatch._prepare_workflow_input()
     gc.collect()
     assert all(ref() is None for ref in refs)
@@ -319,11 +319,9 @@ def test_a_handler_that_reraises_the_cause_pins_nothing_on_the_graph():
         ref = weakref.ref(sentinel)
         try:
             dispatch._prepare_workflow_input()
-        except Exception as error:
-            try:
+        except TypeError as error:
+            with contextlib.suppress(Exception):
                 raise error.__cause__ or error
-            except Exception:
-                pass
         return ref
 
     ref = handle()
@@ -725,8 +723,14 @@ def test_a_recorded_builtin_error_is_rebuilt_from_its_plain_arguments():
 
 def test_task_called_from_a_plain_thread_runs_immediately_and_is_not_recorded():
     """Pre-existing behaviour, pinned and documented on ``task``: a plain
-    thread starts with an empty context, so it sees no workflow being built."""
+    thread starts with an empty context, so it sees no workflow being built.
+    Where Python lets threads inherit the context (``-X thread_inherit_context``,
+    the default on free-threaded 3.14 builds), the call is recorded instead."""
+    import sys
     import threading
+
+    if getattr(sys.flags, "thread_inherit_context", 0):
+        pytest.skip("this interpreter lets threads inherit the context")
 
     calls: list[int] = []
 
@@ -753,3 +757,53 @@ def test_task_called_from_a_plain_thread_runs_immediately_and_is_not_recorded():
     assert calls == [21]
     assert [node.func_name for node in graph.nodes.values()] == ["record"]
     assert [node.args for node in graph.nodes.values()] == [[1]]
+
+
+def test_a_size_check_type_error_names_the_task_and_argument():
+    """A dict shaped like an internal marker passes through encoding unchanged,
+    so its size check is where JSON fails; the error must still say where."""
+
+    @workflow
+    def program():
+        return total_of({"__proxy__": "x", "arr": np.zeros(2)})
+
+    dispatch = program()
+    with pytest.raises(TypeError, match="Task 'total_of': positional argument 0 cannot be sent"):
+        dispatch._prepare_workflow_input()
+
+
+def test_the_encoder_does_not_run_for_a_call_that_never_becomes_a_node():
+    import threading
+
+    from marqov.workflows import argument_capture
+
+    lock = threading.Lock()
+
+    @task
+    def holds_a_lock(x):
+        return lock
+
+    seen: list[str] = []
+
+    def encoder(call):
+        seen.append(call.node_id)
+        return "v"
+
+    @workflow
+    def program():
+        with pytest.raises(TypeError):
+            holds_a_lock(1)
+
+    with argument_capture(encoder, name="test/1"):
+        dispatch = program()
+
+    assert seen == []
+    assert dispatch.graph.nodes == {}
+
+
+def test_a_huge_integer_argument_to_a_failure_is_not_kept():
+    from marqov.workflows.graph import ArgumentSnapshot
+
+    failure = ArgumentSnapshot.failure("test/1", ValueError(1 << 100_000), ())
+
+    assert failure.error_args is None

@@ -115,7 +115,7 @@ def _plain_text(make: Any, fallback: str) -> str:
         if not isinstance(text, str):
             return fallback
         return str.__str__(text)[:_MAX_ERROR_MESSAGE]
-    except Exception:
+    except Exception:  # noqa: BLE001 - any failure to read it gives the fallback
         return fallback
 
 
@@ -125,9 +125,16 @@ def _plain_arguments(exc: BaseException) -> tuple[Any, ...] | None:
         args = exc.args
         if type(args) is not tuple or any(type(arg) not in _PLAIN_ARGUMENT_TYPES for arg in args):
             return None
-        size = sum(len(arg) if type(arg) in (str, bytes) else 8 for arg in args)
+        size = sum(
+            len(arg)
+            if type(arg) in (str, bytes)
+            else arg.bit_length() // 8 + 8
+            if type(arg) is int
+            else 8
+            for arg in args
+        )
         return args if size <= _MAX_ERROR_MESSAGE else None
-    except Exception:
+    except Exception:  # noqa: BLE001 - unreadable args are not kept
         return None
 
 
@@ -225,7 +232,7 @@ class ArgumentSnapshot:
                     continue
                 try:
                     return kind(*args)
-                except Exception:
+                except Exception:  # noqa: BLE001, S112 - try the next way to rebuild it
                     continue
         return TypeError(f"{name}: {message}")
 
