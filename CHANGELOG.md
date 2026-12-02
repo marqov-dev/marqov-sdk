@@ -15,7 +15,10 @@ release.
   task changed what that earlier task received. Each call now records its
   arguments at the call (`TaskNode.snapshot`), and `run()`, `dispatch()` and
   the other Temporal paths send that record. An argument that cannot be
-  encoded still fails at dispatch, not inside the workflow function.
+  encoded is still reported at dispatch, with its message cut to 8,192
+  characters; a `BaseException` such as `KeyboardInterrupt` raised while
+  encoding now comes from the task call. Arguments are encoded at every task
+  call, including for a workflow that is only captured and never dispatched.
   `capture()` still hands adapters the caller's own objects; an adapter that
   needs call-time values supplies its own encoder with the new
   `argument_capture()` and reads `node.snapshot`. A workflow built under
