@@ -7,17 +7,17 @@ Runs on SV1 simulator with 1000 shots.
 """
 
 import os
+
+# Add parent to path for harness import
+import sys
 from pathlib import Path
 
 from braket.aws import AwsDevice
 from braket.circuits import Circuit
 
-# Add parent to path for harness import
-import sys
 sys.path.insert(0, str(Path(__file__).parent))
 
-from harness import run_benchmark, save_results, print_summary
-
+from harness import print_summary, run_benchmark, save_results
 
 # Use marqov-dev profile
 os.environ.setdefault("AWS_PROFILE", "marqov-dev")
@@ -81,9 +81,9 @@ def run_bell_state() -> tuple[dict, float | None]:
 def main():
     print("Bell State Benchmark - Raw Braket SDK")
     print("=" * 50)
-    print(f"Device: SV1 Simulator")
-    print(f"Shots: 1000")
-    print(f"Runs: 10")
+    print("Device: SV1 Simulator")
+    print("Shots: 1000")
+    print("Runs: 10")
     print()
 
     # First, verify we can access the device
@@ -118,7 +118,7 @@ def main():
     successful = [r for r in results if r.error is None]
     if successful:
         last_counts = successful[-1].result_data.get("counts", {})
-        print(f"\nMeasurement distribution (last run):")
+        print("\nMeasurement distribution (last run):")
         for state, count in sorted(last_counts.items()):
             pct = count / 10  # 1000 shots, so divide by 10 for percentage
             print(f"  |{state}⟩: {count:4d} ({pct:.1f}%)")

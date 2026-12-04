@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import numbers
 from collections.abc import Callable
-from typing import Any
+from typing import Any, ClassVar
 
 from marqov.executors._params import (
     DEFAULT_AZURE_LOCATION,
@@ -595,7 +595,7 @@ class ExecutorFactory:
         return CUNQAExecutor(CUNQAExecutorConfig(**kwargs))
 
     # Backend slug -> PennyLane device name, for configs that give no ``device``.
-    _LIGHTNING_SLUG_TO_DEVICE: dict[str, str] = {
+    _LIGHTNING_SLUG_TO_DEVICE: ClassVar[dict[str, str]] = {
         "lightning-qubit": "lightning.qubit",
         "lightning-kokkos": "lightning.kokkos",
         "lightning-gpu": "lightning.gpu",

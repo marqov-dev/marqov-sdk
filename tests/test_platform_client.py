@@ -13,20 +13,18 @@ Mock fixtures reproduce the platform's observable HTTP API contract:
 
 from __future__ import annotations
 
-import json
-import os
+from typing import Any, ClassVar
 from unittest.mock import MagicMock, patch
 
 import pytest
 
-from marqov.platform.client import MarqovClient
 from marqov.platform._models import Backend, PlatformInfo
+from marqov.platform.client import MarqovClient
 from marqov.platform.errors import (
     AuthenticationError,
     PaidBackendNotSupportedYet,
 )
 from marqov.platform.job import Job
-
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -107,7 +105,7 @@ class TestSubmitStringProgram:
         server_response = {"job_id": "job-uuid-001"}
 
         with patch.object(client._transport, "request", return_value=server_response) as mock_req:
-            job = client.submit("x = 1", backend="dwave-sim", framework="marqov")
+            client.submit("x = 1", backend="dwave-sim", framework="marqov")
 
         mock_req.assert_called_once()
         _, kwargs = mock_req.call_args
@@ -205,7 +203,7 @@ class TestSubmitCircuitProgram:
         circuit = Circuit().h(0)
 
         with patch.object(client._transport, "request", return_value=server_response) as mock_req:
-            job = client.submit(circuit, backend="dwave-sim")
+            client.submit(circuit, backend="dwave-sim")
 
         _, kwargs = mock_req.call_args
         body = kwargs["json"]
@@ -307,9 +305,8 @@ class TestSubmitPaidBackend:
                 code="analysis_required",
                 status=422,
             ),
-        ):
-            with pytest.raises(PaidBackendNotSupportedYet):
-                client.submit("x = 1", backend="ibm-qpu", framework="marqov")
+        ), pytest.raises(PaidBackendNotSupportedYet):
+            client.submit("x = 1", backend="ibm-qpu", framework="marqov")
 
 
 # ---------------------------------------------------------------------------
@@ -348,7 +345,7 @@ class TestBackends:
     """
 
     # Minimal camelCase payload matching what the server returns.
-    _RAW_BACKEND = {
+    _RAW_BACKEND: ClassVar[dict[str, Any]] = {
         "id": "be-001",
         "slug": "dwave-sim",
         "name": "D-Wave Simulator",

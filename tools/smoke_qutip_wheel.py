@@ -8,12 +8,12 @@ import argparse
 import json
 import math
 import os
-from pathlib import Path
 import shutil
 import subprocess
 import sys
 import tempfile
 from email.parser import Parser
+from pathlib import Path
 from zipfile import ZipFile
 
 
@@ -55,10 +55,10 @@ def main():
         install(str(wheel) + "[qutip]")
         subprocess.run(
             [str(python), "-I", "-c",
-             "import marqov, sys; from pathlib import Path; "
+             ("import marqov, sys; from pathlib import Path; "
              "assert marqov.__version__ == sys.argv[1]; "
              "assert Path(marqov.__file__).is_relative_to(Path(sys.prefix)); "
-             "import qutip", version], check=True, cwd=root,
+             "import qutip"), version], check=True, cwd=root,
         )
         script = root / "qutip_decay.py"
         shutil.copyfile(example, script)

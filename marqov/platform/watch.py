@@ -27,8 +27,9 @@ from __future__ import annotations
 import json
 import sys
 import time
-from datetime import datetime, timezone
-from typing import IO, Any, Callable, Protocol
+from collections.abc import Callable
+from datetime import UTC, datetime
+from typing import IO, Any, Protocol
 from urllib.parse import urlparse
 
 import click
@@ -78,7 +79,7 @@ class _Client(Protocol):
 
 
 def _utcnow() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 def _make_client() -> MarqovClient:
@@ -86,7 +87,7 @@ def _make_client() -> MarqovClient:
 
 
 def _iso(moment: datetime) -> str:
-    return moment.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return moment.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def _describe(exc: MarqovPlatformError) -> str:
@@ -263,7 +264,7 @@ def _title(snapshot: dict[str, Any]) -> str:
 
 def _freshness(snapshot: dict[str, Any], now: datetime) -> str:
     observed = datetime.strptime(snapshot["observed_at"], "%Y-%m-%dT%H:%M:%SZ").replace(
-        tzinfo=timezone.utc
+        tzinfo=UTC
     )
     age = max(0, int((now - observed).total_seconds()))
     captured = f"captured {observed:%H:%M:%S} UTC ({age}s ago)"

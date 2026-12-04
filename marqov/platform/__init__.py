@@ -36,26 +36,22 @@ from marqov.platform.errors import (
 from marqov.platform.job import Job
 
 __all__ = [
-    # Client
-    "MarqovClient",
-    # Job handle
-    "Job",
-    # Models
-    "JobStatus",
-    "Backend",
-    "JobSummary",
-    "Project",
-    "PlatformResult",
-    "PlatformInfo",
-    "is_terminal",
-    # Errors
-    "MarqovPlatformError",
     "AuthenticationError",
-    "PermissionTierError",
+    "Backend",
     "BackendUnavailable",
-    "PaidBackendNotSupportedYet",
     "InvalidProgram",
+    "Job",
     "JobFailed",
+    "JobStatus",
+    "JobSummary",
+    "MarqovClient",
+    "MarqovPlatformError",
+    "PaidBackendNotSupportedYet",
+    "PermissionTierError",
+    "PlatformInfo",
+    "PlatformResult",
+    "Project",
     "RateLimited",
     "TransportError",
+    "is_terminal",
 ]

@@ -134,9 +134,9 @@ jobs:
   lint:
     needs: ci-scope
     if: ${{ (github.event_name != 'pull_request' || github.event.pull_request.draft != true) && needs.ci-scope.outputs.run_code == 'true' }}
-    name: Lint (advisory)
-    # Existing findings are visible without weakening required test gates.
-    continue-on-error: true
+    name: Lint
+    # Required: ruff and mypy must both pass. Their versions are pinned in the
+    # dev extra, so a new release cannot add findings without a PR.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -161,10 +161,11 @@ jobs:
   python313-unsupported:
     needs: ci-scope
     if: ${{ (github.event_name != 'pull_request' || github.event.pull_request.draft != true) && needs.ci-scope.outputs.run_code == 'true' }}
-    name: Python 3.13 / ${{ matrix.profile }} (advisory)
-    # These installs currently fail upstream. Retain each restriction visibly;
-    # they must not prevent testing the independently qualified integrations.
-    continue-on-error: true
+    name: Python 3.13 / ${{ matrix.profile }} (known restriction)
+    # These installs fail upstream: pyQuil pulls in a quil release that cannot
+    # build on Python 3.13. The job passes while that is still the only failure
+    # and fails when an install succeeds (qualify the profile and move it into
+    # python-compatibility.yml) or fails for any other reason.
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
@@ -178,12 +179,18 @@ jobs:
       - name: Build candidate wheel
         run: pip install uv && uv build && uv venv .venv
       - name: Measure unsupported integration
+        # Exits nonzero while the install fails; the next step judges the report.
         run: >-
           .venv/bin/python tools/qualify_python.py
           --wheel "$(realpath dist/*.whl)"
           --output "$RUNNER_TEMP/qualification-${{ matrix.profile }}"
           --source-commit "$GITHUB_SHA"
           --profiles "${{ matrix.profile }}"
+          || true
+      - name: Check it fails only on the known pyQuil restriction
+        run: >-
+          python3 tools/check_python313_restriction.py
+          "$RUNNER_TEMP/qualification-${{ matrix.profile }}/report.json"
       - name: Retain compatibility evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -195,8 +202,8 @@ jobs:
   # required context stays stable if the job set ever changes.
   #
   # INVARIANT: the scope planner and every blocking job must be listed in
-  # `needs:` here (docs-check, test, test-cudaq and python313-qualified).
-  # Lint and python313-unsupported are advisory and excluded by name.
+  # `needs:` here (docs-check, test, test-cudaq, lint, python313-qualified and
+  # python313-unsupported). Every job in this workflow is required.
   # Add new blocking jobs to `needs:` in the same PR.
   #
   # Always evaluate non-draft results: require code jobs to succeed, or to
@@ -205,7 +212,7 @@ jobs:
   ci-success:
     name: CI Success
     if: ${{ always() && (github.event_name != 'pull_request' || github.event.pull_request.draft != true) }}
-    needs: [ci-scope, docs-check, test, test-cudaq, python313-qualified]
+    needs: [ci-scope, docs-check, test, test-cudaq, lint, python313-qualified, python313-unsupported]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

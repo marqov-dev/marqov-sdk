@@ -17,11 +17,12 @@ from temporalio.worker.workflow_sandbox import (
     SandboxRestrictions,
 )
 
+from marqov.workflows.activity import execute_task, prepare_node_inputs
+
 # These imports are safe:
 # - temporal_workflow.py has NO marqov imports (uses string activity names)
 # - activity.py imports cloudpickle but that's fine for activities
 from marqov.workflows.temporal_workflow import JobWorkflow
-from marqov.workflows.activity import execute_task, prepare_node_inputs
 
 
 def create_worker(

@@ -2,10 +2,11 @@
 
 import json
 import time
-from dataclasses import dataclass, asdict
-from datetime import datetime, timezone
+from collections.abc import Callable
+from dataclasses import asdict, dataclass
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 
 @dataclass
@@ -50,7 +51,7 @@ def run_benchmark(
             wall_time = time.perf_counter() - start
             error = None
             print(f"done ({wall_time:.2f}s)")
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - a benchmark records the failure and moves on
             wall_time = time.perf_counter() - start
             result_data = {}
             quantum_time = None
@@ -63,7 +64,7 @@ def run_benchmark(
             wall_time_seconds=wall_time,
             quantum_time_seconds=quantum_time,
             result_data=result_data,
-            timestamp=datetime.now(timezone.utc).isoformat(),
+            timestamp=datetime.now(UTC).isoformat(),
             backend=backend,
             error=error,
         ))
@@ -77,7 +78,7 @@ def save_results(results: list[BenchmarkResult], output_dir: Path, suffix: str =
 
     if results:
         name = results[0].name
-        timestamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
+        timestamp = datetime.now(UTC).strftime("%Y%m%d_%H%M%S")
         filename = f"{name}_{timestamp}{suffix}.json"
     else:
         filename = "empty_results.json"

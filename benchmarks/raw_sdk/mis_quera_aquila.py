@@ -21,23 +21,23 @@ COST:
 """
 
 import os
-import time
-from pathlib import Path
-from datetime import datetime
-from collections import Counter
-
-import boto3
-from braket.aws import AwsDevice, AwsSession
-from braket.ahs.analog_hamiltonian_simulation import AnalogHamiltonianSimulation
-from braket.ahs.atom_arrangement import AtomArrangement
-from braket.ahs.driving_field import DrivingField
 
 # Add parent to path for harness import
 import sys
+import time
+from collections import Counter
+from datetime import datetime
+from pathlib import Path
+
+import boto3
+from braket.ahs.analog_hamiltonian_simulation import AnalogHamiltonianSimulation
+from braket.ahs.atom_arrangement import AtomArrangement
+from braket.ahs.driving_field import DrivingField
+from braket.aws import AwsDevice, AwsSession
+
 sys.path.insert(0, str(Path(__file__).parent))
 
-from harness import BenchmarkResult, save_results, print_summary
-
+from harness import BenchmarkResult, print_summary, save_results
 
 # Use marqov-dev profile
 os.environ.setdefault("AWS_PROFILE", "marqov-dev")
@@ -196,12 +196,12 @@ def run_mis_aquila(shots: int = SHOTS) -> tuple[dict, float | None]:
 def main():
     print("MIS (Maximum Independent Set) Benchmark - QuEra Aquila QPU")
     print("=" * 65)
-    print(f"Device: QuEra Aquila (neutral-atom, 256 qubits)")
-    print(f"Region: us-east-1")
+    print("Device: QuEra Aquila (neutral-atom, 256 qubits)")
+    print("Region: us-east-1")
     print(f"Problem: 1D chain of {NUM_ATOMS} atoms")
     print(f"Atom separation: {ATOM_SEPARATION * 1e6:.1f} μm")
     print(f"Shots: {SHOTS}")
-    print(f"Runs: 5")
+    print("Runs: 5")
     print()
     print("This is ANALOG Hamiltonian Simulation, not gate-based!")
     print("We're finding the Maximum Independent Set via adiabatic evolution.")
@@ -233,7 +233,7 @@ def main():
             print("Cannot run benchmark on offline device.")
             return
 
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - a benchmark reports the failure and stops
         print(f"ERROR: Could not access device: {e}")
         return
 
@@ -266,7 +266,7 @@ def main():
             success_rate = result_data.get('success_rate', 0)
             print(f"done ({wall_time:.1f}s, {success_rate:.1%} ideal MIS)")
 
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - a benchmark records the failure and moves on
             wall_time = time.perf_counter() - start
             result_data = {"error_details": str(e)}
             quantum_time = None
@@ -297,7 +297,7 @@ def main():
     successful = [r for r in results if r.error is None]
     if successful:
         last_result = successful[-1].result_data
-        print(f"\nMost common measurement patterns (last run):")
+        print("\nMost common measurement patterns (last run):")
         for pattern, count in last_result.get("pattern_counts", {}).items():
             pct = count / last_result.get("total_shots", 1) * 100
             # Mark ideal patterns
@@ -305,7 +305,7 @@ def main():
             print(f"  {pattern}: {count:4d} ({pct:.1f}%){marker}")
 
         print(f"\nMIS Success Rate: {last_result.get('success_rate', 0):.1%}")
-        print(f"  (Fraction achieving ideal anti-ferromagnetic order)")
+        print("  (Fraction achieving ideal anti-ferromagnetic order)")
 
     # Comparison note
     print("\n" + "=" * 65)

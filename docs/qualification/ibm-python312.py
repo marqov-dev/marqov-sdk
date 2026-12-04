@@ -2,9 +2,12 @@
 import asyncio
 import json
 from importlib.metadata import version
+
 from qiskit_aer import AerSimulator
+
 from marqov.circuits import Circuit
 from marqov.executors import IBMExecutor, IBMExecutorConfig
+
 
 async def main():
     results = []

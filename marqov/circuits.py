@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import re
 from numbers import Integral
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, ClassVar
 
 import numpy as np
 import quantumflow as qf
@@ -402,7 +402,7 @@ class Circuit:
 
     # QuantumFlow gate name -> Quil gate name. The fork's map spells two of
     # these wrong ("PhaseShift", "CHPHASE10"), which pyQuil cannot interpret.
-    _QF_TO_QUIL: dict[str, str] = {
+    _QF_TO_QUIL: ClassVar[dict[str, str]] = {
         **{qf_name: quil_name for quil_name, qf_name in qf.xforest.QUIL_TO_QF.items()},
         "PhaseShift": "PHASE",
         "CPhase10": "CPHASE10",
@@ -520,7 +520,7 @@ class Circuit:
 
     # QuantumFlow gate name -> PennyLane operation class name. Only the
     # canonical gate set; anything else is refused by to_pennylane().
-    _QF_TO_PENNYLANE: dict[str, str] = {
+    _QF_TO_PENNYLANE: ClassVar[dict[str, str]] = {
         "H": "Hadamard",
         "X": "PauliX",
         "Y": "PauliY",
@@ -699,7 +699,7 @@ class Circuit:
 
     # Qiskit gate name -> Circuit fluent method mapping.
     # Used by from_qiskit() to convert decomposed Qiskit circuits.
-    _QISKIT_GATE_MAP: dict[str, str] = {
+    _QISKIT_GATE_MAP: ClassVar[dict[str, str]] = {
         "h": "h",
         "x": "x",
         "y": "y",
@@ -717,16 +717,16 @@ class Circuit:
     }
 
     # Basis gates for Qiskit transpiler decomposition.
-    _QISKIT_BASIS_GATES: list[str] = list(_QISKIT_GATE_MAP.keys())
+    _QISKIT_BASIS_GATES: ClassVar[list[str]] = list(_QISKIT_GATE_MAP.keys())
 
     # Gates that take rotation angle parameters.
-    _ROTATION_GATES: set[str] = {"rx", "ry", "rz"}
+    _ROTATION_GATES: ClassVar[set[str]] = {"rx", "ry", "rz"}
 
     # Non-gate instructions to skip silently. `measure` is handled separately
     # since it is only implicit (and thus safe to skip) when terminal; `reset`
     # and `delay` are never implicit and always raise (see
     # `_qiskit_measurement_is_terminal`).
-    _SKIP_INSTRUCTIONS: set[str] = {"barrier"}
+    _SKIP_INSTRUCTIONS: ClassVar[set[str]] = {"barrier"}
 
     @classmethod
     def _qiskit_measurement_is_terminal(cls, data, index: int, qubit, clbit) -> bool:
@@ -747,7 +747,7 @@ class Circuit:
         return True
 
     @classmethod
-    def from_qiskit(cls, qiskit_circuit) -> "Circuit":
+    def from_qiskit(cls, qiskit_circuit) -> Circuit:
         """Import from a Qiskit QuantumCircuit.
 
         Unsupported gates are automatically decomposed into the supported
@@ -937,7 +937,7 @@ class Circuit:
         return terminal_indices
 
     @classmethod
-    def _map_cirq_operation(cls, op, circuit: "Circuit") -> bool:
+    def _map_cirq_operation(cls, op, circuit: Circuit) -> bool:
         """Try to map a single Cirq operation to a Circuit method.
 
         Args:
@@ -947,8 +947,9 @@ class Circuit:
         Returns:
             True if the operation was mapped, False if unrecognised.
         """
-        import cirq
         import math
+
+        import cirq
 
         gate = op.gate
         if gate is None:
@@ -1008,7 +1009,7 @@ class Circuit:
         return False
 
     @classmethod
-    def from_cirq(cls, cirq_circuit) -> "Circuit":
+    def from_cirq(cls, cirq_circuit) -> Circuit:
         """Import from a Cirq Circuit.
 
         Known gates are mapped directly. Unsupported gates are automatically
@@ -1081,14 +1082,14 @@ class Circuit:
                 )
 
             if isinstance(op.gate, cirq.WaitGate):
-                raise ValueError(
+                raise ValueError(  # noqa: TRY004 - an unsupported operation, not a wrong argument type
                     f"Circuit.from_cirq() does not support 'wait'/delay "
                     f"(qubits {[q.x for q in op.qubits]}): it is never implicit "
                     "under this SDK's gate-only circuit model."
                 )
 
             if isinstance(op.gate, cirq.ResetChannel):
-                raise ValueError(
+                raise ValueError(  # noqa: TRY004 - an unsupported operation, not a wrong argument type
                     f"Circuit.from_cirq() does not support 'reset' "
                     f"(qubits {[q.x for q in op.qubits]}): it is never implicit "
                     "under this SDK's gate-only circuit model."
@@ -1118,7 +1119,7 @@ class Circuit:
         return circuit
 
     # PennyLane gate name -> Circuit fluent method mapping.
-    _PENNYLANE_GATE_MAP: dict[str, str] = {
+    _PENNYLANE_GATE_MAP: ClassVar[dict[str, str]] = {
         "Hadamard": "h",
         "PauliX": "x",
         "PauliY": "y",
@@ -1135,12 +1136,12 @@ class Circuit:
         "CSWAP": "cswap",
     }
 
-    _PENNYLANE_ROTATION_GATES: set[str] = {"RX", "RY", "RZ"}
+    _PENNYLANE_ROTATION_GATES: ClassVar[set[str]] = {"RX", "RY", "RZ"}
 
-    _PENNYLANE_SKIP: set[str] = {"Barrier"}
+    _PENNYLANE_SKIP: ClassVar[set[str]] = {"Barrier"}
 
     @classmethod
-    def from_pennylane(cls, tape) -> "Circuit":
+    def from_pennylane(cls, tape) -> Circuit:
         """Import from a PennyLane QuantumTape or QuantumScript.
 
         Known gates are mapped directly. Unsupported gates are automatically
@@ -1249,7 +1250,7 @@ class Circuit:
         return circuit
 
     # PyQuil gate name -> Circuit fluent method mapping.
-    _PYQUIL_GATE_MAP: dict[str, str] = {
+    _PYQUIL_GATE_MAP: ClassVar[dict[str, str]] = {
         "H": "h",
         "X": "x",
         "Y": "y",
@@ -1267,7 +1268,7 @@ class Circuit:
         "CSWAP": "cswap",
     }
 
-    _PYQUIL_ROTATION_GATES: set[str] = {"RX", "RY", "RZ"}
+    _PYQUIL_ROTATION_GATES: ClassVar[set[str]] = {"RX", "RY", "RZ"}
 
     # Classical declarations do not affect the unitary circuit representation
     # imported by this SDK. `Measurement` is handled separately since it is
@@ -1276,7 +1277,7 @@ class Circuit:
     # in the skip set, so they fall through to the generic "unsupported
     # instruction" `NotImplementedError` below — always raising, since
     # neither is ever implicit.
-    _PYQUIL_SKIP_INSTRUCTIONS: set[str] = {"Declare", "Halt", "Pragma"}
+    _PYQUIL_SKIP_INSTRUCTIONS: ClassVar[set[str]] = {"Declare", "Halt", "Pragma"}
 
     @classmethod
     def _pyquil_measurement_is_terminal(cls, instructions: list, index: int, qubits: set[int]) -> bool:
@@ -1339,7 +1340,7 @@ class Circuit:
         return None
 
     @classmethod
-    def from_pyquil(cls, program: "PyQuilProgram") -> "Circuit":
+    def from_pyquil(cls, program: PyQuilProgram) -> Circuit:
         """Import from a PyQuil Program.
 
         Known gates in the Marqov canonical gate set are mapped directly.
@@ -1560,7 +1561,7 @@ class Circuit:
     # Explicit constructors for the gate records emitted by the importers.
     # Do not resolve arbitrary attributes from serialized input. UnitaryGate,
     # for example, loses its matrix in to_dict() and cannot be reconstructed.
-    _DICT_GATE_MAP: dict[str, type[qf.StdGate]] = {
+    _DICT_GATE_MAP: ClassVar[dict[str, type[qf.StdGate]]] = {
         "CCNot": qf.CCNot,
         "CNot": qf.CNot,
         "CPhase": qf.CPhase,

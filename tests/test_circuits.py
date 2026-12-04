@@ -373,6 +373,7 @@ class TestFromQiskit:
     def test_rotation_gates_preserve_angles(self) -> None:
         """Parameterized rotation gates preserve angles through roundtrip."""
         import math
+
         import numpy as np
 
         original = Circuit().rx(math.pi / 3, 0).ry(math.pi / 5, 1).rz(math.pi / 7, 2)
@@ -587,6 +588,7 @@ class TestFromCirq:
     def test_rotation_gates_preserve_angles(self) -> None:
         """Parameterized rotation gates preserve angles through roundtrip."""
         import math
+
         import numpy as np
 
         original = Circuit().rx(math.pi / 3, 0).ry(math.pi / 5, 1).rz(math.pi / 7, 2)
@@ -817,6 +819,7 @@ class TestFromPennylane:
     def test_rotation_gates_preserve_angles(self) -> None:
         """Parameterized rotation gates preserve angles through roundtrip."""
         import math
+
         import numpy as np
         import pennylane as qml
 
@@ -969,6 +972,7 @@ class TestFromPennylane:
     def test_nested_unmappable_gate_reports_leaf(self, monkeypatch) -> None:
         import sys
         from types import SimpleNamespace
+
         import pennylane as qml
 
         messages = []
@@ -1043,6 +1047,7 @@ class TestFromPyquil:
     def test_rotation_gates_preserve_angles(self) -> None:
         """Parameterized rotation gates preserve angles through roundtrip."""
         import math
+
         import numpy as np
 
         original = Circuit().rx(math.pi / 3, 0).ry(math.pi / 5, 1).rz(math.pi / 7, 2)
@@ -1099,7 +1104,7 @@ class TestFromPyquil:
     def test_measurements_skipped(self) -> None:
         """Measurement instructions are silently skipped."""
         from pyquil import Program
-        from pyquil.gates import CNOT, H, MEASURE
+        from pyquil.gates import CNOT, MEASURE, H
 
         program = Program()
         program.declare("ro", "BIT", 2)
@@ -1164,7 +1169,7 @@ class TestFromPyquil:
     def test_mid_circuit_measurement_raises(self) -> None:
         """A measurement followed by another gate on the same qubit raises."""
         from pyquil import Program
-        from pyquil.gates import H, MEASURE, X
+        from pyquil.gates import MEASURE, H, X
 
         program = Program()
         ro = program.declare("ro", "BIT", 1)
@@ -1324,6 +1329,7 @@ class TestOpenQASM:
     def test_roundtrip_with_rotations(self) -> None:
         """Parameterized gates survive QASM roundtrip."""
         import math
+
         import numpy as np
 
         original = Circuit().rx(math.pi / 4, 0).ry(math.pi / 3, 1).cnot(0, 1)

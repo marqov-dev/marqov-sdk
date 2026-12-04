@@ -458,14 +458,14 @@ async def _run_task_in_workdir(
             # complete before it is used in an error message.
             try:
                 await asyncio.wait_for(stderr_task, timeout=2)
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 pass
     except asyncio.CancelledError:
         # Activity was cancelled by Temporal — kill the child and propagate.
         _kill_process_group(proc)
         try:
             await asyncio.wait_for(proc.wait(), timeout=5)
-        except (asyncio.TimeoutError, asyncio.CancelledError):
+        except (TimeoutError, asyncio.CancelledError):
             pass
         activity.logger.warning("Activity cancelled for node %s — child killed", node_id)
         raise
@@ -476,7 +476,7 @@ async def _run_task_in_workdir(
                 await stderr_task
             except asyncio.CancelledError:
                 pass
-            except Exception:
+            except Exception:  # noqa: BLE001 - logged; the task's own result decides the outcome
                 activity.logger.exception("Stderr reader failed for node %s", node_id)
 
     # --- Separate error channel -------------------------------------------

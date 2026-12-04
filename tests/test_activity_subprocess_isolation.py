@@ -26,14 +26,13 @@ from pathlib import Path
 from typing import Any
 from unittest.mock import MagicMock, patch
 
+# The project conftest.py is empty — no stubs to restore.
+# Import the real modules directly.
+import cloudpickle
 import pytest
 from temporalio.exceptions import ApplicationError
 
-# The project conftest.py is empty — no stubs to restore.
-# Import the real modules directly.
-import cloudpickle  # noqa: E402
-from marqov.workflows.activity import execute_task, prepare_node_inputs, _deserialize_value  # noqa: E402
-
+from marqov.workflows.activity import _deserialize_value, execute_task, prepare_node_inputs
 
 # ---------------------------------------------------------------------------
 # Fixtures
@@ -129,16 +128,17 @@ async def test_child_env_lacks_secrets(mock_activity_ctx, tmp_path):
         child_env_capture.update(env)
         return env
 
-    with patch.dict(os.environ, fake_secrets):
-        with patch("marqov.workflows.activity.build_child_env", side_effect=capturing_build):
+    with (
+        patch.dict(os.environ, fake_secrets),
+        patch("marqov.workflows.activity.build_child_env", side_effect=capturing_build),
+    ):
+        def simple_fn() -> int:
+            return 99
 
-            def simple_fn() -> int:
-                return 99
-
-            func_ref = _enc(simple_fn)
-            result_json = await execute_task(
-                "node-secret", func_ref, json.dumps([]), json.dumps({})
-            )
+        func_ref = _enc(simple_fn)
+        result_json = await execute_task(
+            "node-secret", func_ref, json.dumps([]), json.dumps({})
+        )
 
     # The captured env (what the child actually receives) must not contain secrets.
     assert "HOST_SECRET_TOKEN" not in child_env_capture, (
@@ -173,8 +173,6 @@ async def test_complex_result_forwarded_opaquely(mock_activity_ctx):
     args_json = json.dumps([])
     kwargs_json = json.dumps({})
 
-    real_loads = cloudpickle.loads
-    loads_in_activity: list = []
 
     import marqov.workflows.activity as activity_mod
     original_dv = activity_mod._deserialize_value
@@ -388,9 +386,11 @@ async def test_error_json_exists_result_json_absent_on_failure(
 
     func_ref = _enc(always_fails)
 
-    with patch("marqov.workflows.activity.new_task_workdir", side_effect=capturing_ntw):
-        with pytest.raises(RuntimeError, match="channel test failure"):
-            await execute_task("node-chan", func_ref, json.dumps([]), json.dumps({}))
+    with (
+        patch("marqov.workflows.activity.new_task_workdir", side_effect=capturing_ntw),
+        pytest.raises(RuntimeError, match="channel test failure"),
+    ):
+        await execute_task("node-chan", func_ref, json.dumps([]), json.dumps({}))
 
     assert workdir_capture, "new_task_workdir was never called"
     workdir = workdir_capture[0]
@@ -642,9 +642,11 @@ def test_child_output_read_stops_at_the_limit(tmp_path):
         spy.read.side_effect = read
         return spy
 
-    with patch.object(activity_mod.os, "fdopen", side_effect=spying_fdopen):
-        with pytest.raises(ApplicationError, match="limit"):
-            activity_mod._read_child_output(path, 10, "node")
+    with (
+        patch.object(activity_mod.os, "fdopen", side_effect=spying_fdopen),
+        pytest.raises(ApplicationError, match="limit"),
+    ):
+        activity_mod._read_child_output(path, 10, "node")
     assert requested == [11]
 
 
@@ -690,7 +692,8 @@ def test_build_child_env_fail_closed_no_allowlist_env_var():
     function to fall back to os.environ.copy() or similar.
     """
     import tempfile
-    from marqov.workflows._child_env import build_child_env, _MINIMAL_SAFE_DEFAULT
+
+    from marqov.workflows._child_env import _MINIMAL_SAFE_DEFAULT, build_child_env
 
     # Inject a unique canary into the parent env.
     canary_key = "MARQOV_CANARY_SECRET_XYZ"
@@ -1334,9 +1337,8 @@ async def test_heartbeats_continue_during_removal_after_failure(
     with patch(
         "marqov.workflows.activity.shutil.rmtree",
         _heartbeat_gated_rmtree(mock_activity_ctx, removing, beat_seen),
-    ):
-        with pytest.raises(RuntimeError, match="task failed on purpose"):
-            await execute_task("hb-rm-fail", _enc(fail), json.dumps([]), json.dumps({}))
+    ), pytest.raises(RuntimeError, match="task failed on purpose"):
+        await execute_task("hb-rm-fail", _enc(fail), json.dumps([]), json.dumps({}))
     assert beat_seen.is_set(), "no heartbeat was sent while the workdir was removed"
 
 

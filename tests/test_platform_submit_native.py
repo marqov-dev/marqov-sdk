@@ -106,7 +106,7 @@ def _client(api: FakeHostedApi | None = None):
     return client, api
 
 
-BASE = dict(team_id=TEAM, entrypoint="native_canary", cap_cents=100, kwargs={"seed": 7})
+BASE = {"team_id": TEAM, "entrypoint": "native_canary", "cap_cents": 100, "kwargs": {"seed": 7}}
 
 
 # ---------------------------------------------------------------------------
@@ -362,7 +362,7 @@ def test_nesting_depth_boundary_matches_the_shared_fixture():
         return value
 
     client, api = _client()
-    common = dict(team_id=TEAM, entrypoint="run", cap_cents=100, script_id=SAVED["source"]["script_id"])
+    common = {"team_id": TEAM, "entrypoint": "run", "cap_cents": 100, "script_id": SAVED["source"]["script_id"]}
     client.submit_native(kwargs={"x": nest(depth)}, **common)
     assert api.posts()[0]["json"] == fixture["body"]
     with pytest.raises(ValueError):
@@ -476,6 +476,7 @@ def test_exhausted_connection_retries_expose_the_key_every_attempt_used(monkeypa
 
 def test_post_send_connection_reset_is_not_retried_and_exposes_the_key():
     import requests
+
     from marqov.platform.errors import TransportError
 
     def reset(api, method, url, **kwargs):
@@ -491,6 +492,7 @@ def test_post_send_connection_reset_is_not_retried_and_exposes_the_key():
 
 def test_write_timeout_exposes_the_key():
     import requests
+
     from marqov.platform.errors import TransportError
 
     def slow(api, method, url, **kwargs):

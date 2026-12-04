@@ -1,8 +1,12 @@
-import asyncio,json
+import asyncio
+import json
 from importlib.metadata import version
+
 from marqov.circuits import Circuit
 from marqov.simulation.config import SimulationConfig
 from marqov.simulation.executor import SimulationExecutor
+
+
 async def main():
  executor=SimulationExecutor(SimulationConfig(backend_id='qpp',backend_type='statevector',seed=7,remote_backend_database_path='/opt/qristal/install-core/remote_backends.yaml'))
  results=[]

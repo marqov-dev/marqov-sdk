@@ -2,6 +2,7 @@
 
 import json
 from types import SimpleNamespace
+from typing import ClassVar
 from unittest.mock import AsyncMock
 
 import numpy as np
@@ -167,7 +168,7 @@ async def test_zero_observations_are_explicit_but_not_raw_shot_eligible():
 @pytest.mark.asyncio
 async def test_optional_evidence_failure_preserves_completed_counts():
     class BrokenEvidence:
-        measurement_counts = {"10": 4}
+        measurement_counts: ClassVar[dict[str, int]] = {"10": 4}
 
         @property
         def measured_qubits(self):

@@ -19,7 +19,7 @@ import click
 import pytest
 from click.testing import CliRunner
 
-import marqov.cli as cli
+from marqov import cli
 
 
 class FakeWorkflowHandle:

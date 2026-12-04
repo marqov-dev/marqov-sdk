@@ -25,11 +25,8 @@ Harness measurement:
 
 from __future__ import annotations
 
-import asyncio
-import base64
 import json
 import os
-import sys
 from pathlib import Path
 from typing import Any
 from unittest.mock import patch
@@ -38,9 +35,8 @@ import cloudpickle
 import pytest
 
 from marqov.workflows.activity import execute_task, prepare_node_inputs
-from marqov.workflows.temporal_workflow import JobWorkflow
 from marqov.workflows.decorators import task, workflow
-
+from marqov.workflows.temporal_workflow import JobWorkflow
 
 # ---------------------------------------------------------------------------
 # Bell-state tasks (simple noiseless simulation — no hardware required)
@@ -114,7 +110,7 @@ def _make_worker(client: Any) -> Any:
     measurement the unsandboxed runner gives a clean read of the two subprocess
     boundaries without sandbox noise.
     """
-    from temporalio.worker import Worker, UnsandboxedWorkflowRunner
+    from temporalio.worker import UnsandboxedWorkflowRunner, Worker
 
     return Worker(
         client,
@@ -200,10 +196,12 @@ async def test_e2e_bell_state_no_privileged_loads() -> None:
     async with await WorkflowEnvironment.start_time_skipping() as env:
         client = env.client
 
-        with patch.object(cloudpickle, "loads", side_effect=spy_loads):
-            with patch.dict(os.environ, fake_secrets):
-                with patch("marqov.workflows.activity.build_child_env", side_effect=capturing_build):
-                    result = await _run_bell_state_e2e(client)
+        with (
+            patch.object(cloudpickle, "loads", side_effect=spy_loads),
+            patch.dict(os.environ, fake_secrets),
+            patch("marqov.workflows.activity.build_child_env", side_effect=capturing_build),
+        ):
+            result = await _run_bell_state_e2e(client)
 
     # --- assertion a: results correct ---
     assert isinstance(result, dict), f"Expected dict result, got {type(result)}: {result!r}"

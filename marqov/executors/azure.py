@@ -46,7 +46,7 @@ import math
 import time
 from dataclasses import dataclass
 from functools import partial
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, ClassVar
 
 from marqov._optional import require_azure
 from marqov.executors._azure_qiskit import (
@@ -524,10 +524,10 @@ class AzureQuantumExecutor(BaseExecutor):
 
             await loop.run_in_executor(None, cancel_sync)
             return True
-        except Exception:
+        except Exception:  # noqa: BLE001 - cancel() reports failure as False
             return False
 
-    _AZURE_STATUS_MAP = {
+    _AZURE_STATUS_MAP: ClassVar[dict[str, str]] = {
         "Available": "online",
         "Degraded": "maintenance",
         "Unavailable": "offline",
@@ -544,7 +544,7 @@ class AzureQuantumExecutor(BaseExecutor):
         """
         try:
             raw_status = await self._read_device_status()
-        except Exception:
+        except Exception:  # noqa: BLE001 - an unreadable status maps to maintenance
             raw_status = "Unknown"
         status = self._AZURE_STATUS_MAP.get(raw_status, "maintenance")
         return DeviceStatus(status=status, queue_depth=None, queue_time_seconds=None)
@@ -579,7 +579,7 @@ class AzureQuantumExecutor(BaseExecutor):
         """
         try:
             return await self._read_device_status()
-        except Exception:
+        except Exception:  # noqa: BLE001 - an unreadable status is reported as Unknown
             return "Unknown"
 
     async def is_device_available(self) -> bool:

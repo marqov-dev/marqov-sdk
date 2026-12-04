@@ -8,23 +8,23 @@ Purpose: Establish worst-case baseline for orchestration comparison.
 Uses LocalSimulator which is free and runs locally.
 """
 
-import time
-from pathlib import Path
-import numpy as np
-from scipy.optimize import minimize
-
-from braket.devices import LocalSimulator
-from braket.circuits import Circuit
-
 # Add parent to path for harness import
 import sys
+import time
+from pathlib import Path
+
+import numpy as np
+from braket.circuits import Circuit
+from braket.devices import LocalSimulator
+from scipy.optimize import minimize
+
 sys.path.insert(0, str(Path(__file__).parent))
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from harness import BenchmarkResult, save_results, print_summary
-from shared.vqe_h2 import build_braket_ansatz
-from datetime import datetime
+from datetime import UTC, datetime
 
+from harness import BenchmarkResult, save_results
+from shared.vqe_h2 import build_braket_ansatz
 
 # H₂-like Hamiltonian for VQE benchmarking (2-qubit)
 # H = g0*I + g1*Z0 + g2*Z1 + g3*Z0Z1 + g4*X0X1 + g5*Y0Y1
@@ -75,9 +75,8 @@ def measure_expectation(circuit: Circuit, pauli_string: str, device, shots: int 
         parity = 1
         # Braket uses big-endian: bitstring[0] is qubit 0
         for i, pauli in enumerate(pauli_string):
-            if pauli in ['x', 'y', 'z']:
-                if bitstring[i] == '1':
-                    parity *= -1
+            if pauli in ['x', 'y', 'z'] and bitstring[i] == '1':
+                parity *= -1
         expectation += parity * count / total
 
     return expectation
@@ -130,7 +129,6 @@ def run_vqe_local():
     device = LocalSimulator()
 
     # Single parameter for 2-qubit ansatz
-    n_params = 1
     initial_params = np.array([0.0])  # Start at HF reference
 
     iteration_data = []
@@ -188,12 +186,12 @@ def main():
     print("This intentionally inefficient implementation measures each")
     print("Pauli term separately (5 circuits per iteration).")
     print("=" * 60)
-    print(f"Device: LocalSimulator")
-    print(f"Qubits: 2 (parity-reduced encoding)")
-    print(f"Optimizer: COBYLA")
-    print(f"Max iterations: 50")
-    print(f"Shots per measurement: 1000")
-    print(f"Pauli terms: 5 (Z0, Z1, Z0Z1, X0X1, Y0Y1)")
+    print("Device: LocalSimulator")
+    print("Qubits: 2 (parity-reduced encoding)")
+    print("Optimizer: COBYLA")
+    print("Max iterations: 50")
+    print("Shots per measurement: 1000")
+    print("Pauli terms: 5 (Z0, Z1, Z0Z1, X0X1, Y0Y1)")
     print()
 
     print("Running naive VQE...")
@@ -203,7 +201,7 @@ def main():
         result_data = run_vqe_local()
         wall_time = time.perf_counter() - start
         error = None
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - a benchmark records the failure and moves on
         wall_time = time.perf_counter() - start
         result_data = {}
         error = str(e)
@@ -216,7 +214,7 @@ def main():
         wall_time_seconds=wall_time,
         quantum_time_seconds=None,
         result_data=result_data,
-        timestamp=datetime.utcnow().isoformat(),
+        timestamp=datetime.now(UTC).isoformat(),
         backend="local",
         error=error,
     )]
@@ -243,7 +241,7 @@ def main():
         # Show what this would cost on SV1
         sv1_time_estimate = result_data['total_circuits'] * 3.5  # ~3.5s per circuit on SV1
         print(f"\nEstimated SV1 time: {sv1_time_estimate/60:.1f} minutes")
-        print(f"(Based on ~3.5s API overhead per circuit)")
+        print("(Based on ~3.5s API overhead per circuit)")
 
 
 if __name__ == "__main__":

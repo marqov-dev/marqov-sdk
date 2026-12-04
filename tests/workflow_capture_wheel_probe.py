@@ -6,11 +6,11 @@ the runtime dependencies installed. No provider or hosted API is contacted.
 
 import base64
 import os
-from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import zipfile
+from pathlib import Path
 
 
 def main():
@@ -22,8 +22,8 @@ def main():
         with zipfile.ZipFile(sys.argv[1]) as wheel:
             wheel.extractall(package_root)
         sys.path.insert(0, str(package_root))
-        from marqov import task, workflow
         import marqov
+        from marqov import task, workflow
 
         assert Path(marqov.__file__).is_relative_to(package_root)
 
@@ -65,7 +65,7 @@ def main():
                     [
                         sys.executable,
                         "-c",
-                        "import cloudpickle,sys\n"
+                        ("import cloudpickle,sys\n"
                         "fn,args,kwargs,values=cloudpickle.load(open(sys.argv[1],'rb'))\n"
                         "def resolve(v):\n"
                         " if isinstance(v,dict):\n"
@@ -74,7 +74,7 @@ def main():
                         " if isinstance(v,(list,tuple)): return type(v)(resolve(x) for x in v)\n"
                         " return v\n"
                         "value=cloudpickle.loads(fn)(*resolve(args),**resolve(kwargs))\n"
-                        "cloudpickle.dump(value,open(sys.argv[2],'wb'))\n",
+                        "cloudpickle.dump(value,open(sys.argv[2],'wb'))\n"),
                         str(payload),
                         str(result),
                     ],

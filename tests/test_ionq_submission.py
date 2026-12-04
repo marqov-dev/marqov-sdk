@@ -332,9 +332,11 @@ def cancel_puts(transport):
 async def test_legacy_poll_timeout_cancels_and_carries_job_identity(transport, caplog):
     transport.job = {"status": "running"}
     executor = legacy_executor(transport, timeout_seconds=0.05)
-    with patch.object(executor, "_circuit_to_qasm", return_value=("OPENQASM 2.0;", 1)):
-        with pytest.raises(TimeoutError) as error:
-            await execute(executor)
+    with (
+        patch.object(executor, "_circuit_to_qasm", return_value=("OPENQASM 2.0;", 1)),
+        pytest.raises(TimeoutError) as error,
+    ):
+        await execute(executor)
     assert error.value.remote_job == LEGACY_IDENTITY
     assert cancel_puts(transport)
     assert "job-interrupted" in caplog.text
@@ -363,9 +365,11 @@ async def test_legacy_results_fetch_error_carries_job_identity(transport):
     failure = RuntimeError("502 Bad Gateway")
     transport.results_error = failure
     executor = legacy_executor(transport)
-    with patch.object(executor, "_circuit_to_qasm", return_value=("OPENQASM 2.0;", 1)):
-        with pytest.raises(RuntimeError) as error:
-            await execute(executor)
+    with (
+        patch.object(executor, "_circuit_to_qasm", return_value=("OPENQASM 2.0;", 1)),
+        pytest.raises(RuntimeError) as error,
+    ):
+        await execute(executor)
     assert error.value is failure
     assert error.value.remote_job == LEGACY_IDENTITY
     assert transport.cancelled == []
@@ -375,11 +379,13 @@ async def test_legacy_results_fetch_error_carries_job_identity(transport):
 async def test_legacy_null_failure_reports_status_and_identity(transport):
     transport.job = {"status": "failed", "failure": None}
     executor = legacy_executor(transport)
-    with patch.object(executor, "_circuit_to_qasm", return_value=("OPENQASM 2.0;", 1)):
-        with pytest.raises(
+    with (
+        patch.object(executor, "_circuit_to_qasm", return_value=("OPENQASM 2.0;", 1)),
+        pytest.raises(
             RuntimeError, match="IonQ job job-interrupted failed: job failed"
-        ) as error:
-            await execute(executor)
+        ) as error,
+    ):
+        await execute(executor)
     assert error.value.remote_job == LEGACY_IDENTITY
 
 
@@ -387,8 +393,10 @@ async def test_legacy_null_failure_reports_status_and_identity(transport):
 async def test_legacy_unknown_status_attempts_cancel_and_carries_identity(transport):
     transport.job = {"status": "deleted"}
     executor = legacy_executor(transport)
-    with patch.object(executor, "_circuit_to_qasm", return_value=("OPENQASM 2.0;", 1)):
-        with pytest.raises(RuntimeError, match="unknown status 'deleted'") as error:
-            await execute(executor)
+    with (
+        patch.object(executor, "_circuit_to_qasm", return_value=("OPENQASM 2.0;", 1)),
+        pytest.raises(RuntimeError, match="unknown status 'deleted'") as error,
+    ):
+        await execute(executor)
     assert error.value.remote_job == LEGACY_IDENTITY
     assert cancel_puts(transport)

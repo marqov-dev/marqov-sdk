@@ -5,16 +5,16 @@ Output directories must be new; scratch environments are deleted after each leg.
 """
 
 import argparse
-from datetime import datetime, timezone
 import hashlib
 import json
 import os
-from pathlib import Path
 import platform
 import shutil
 import subprocess
 import sys
 import xml.etree.ElementTree as ET
+from datetime import UTC, datetime
+from pathlib import Path
 
 PROFILES = {
     "core": [
@@ -81,7 +81,7 @@ def main() -> int:
     }
     report = {
         "record_version": 1,
-        "date_utc": datetime.now(timezone.utc).isoformat(),
+        "date_utc": datetime.now(UTC).isoformat(),
         "sdk_source_commit": args.source_commit,
         "wheel": wheel.name,
         "wheel_sha256": hashlib.sha256(wheel.read_bytes()).hexdigest(),
