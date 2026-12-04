@@ -91,7 +91,7 @@ class Job:
 
     def __init__(
         self,
-        transport: "Transport",
+        transport: Transport,
         job_id: str,
         *,
         rng: random.Random | None = None,

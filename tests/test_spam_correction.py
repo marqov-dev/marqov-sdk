@@ -100,7 +100,7 @@ class TestApplySpamCorrection:
         for i, c in enumerate(noisy_vec):
             bs = format(i, "02b")
             if c > 0:
-                noisy_counts[bs] = int(round(c))
+                noisy_counts[bs] = int(round(c))  # noqa: RUF046 - keeps an int if given a NumPy 1.x float
         correction = build_correction_matrix(spam)
         corrected = apply_spam_correction(noisy_counts, correction)
         assert corrected.get("00", 0) >= 950

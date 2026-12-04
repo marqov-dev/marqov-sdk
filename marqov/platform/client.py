@@ -41,7 +41,8 @@ from __future__ import annotations
 import hashlib
 import numbers
 import uuid
-from typing import Any, Mapping, Self, Sequence
+from collections.abc import Mapping, Sequence
+from typing import Any, Self
 from uuid import UUID
 
 import marqov
@@ -388,7 +389,7 @@ class MarqovClient:
                 exc.idempotency_key = key
                 raise
             cause: BaseException = exc.__cause__ or exc
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - checked below for an unreadable success
             cause = exc
         else:
             return Job(self._transport, job_id)
@@ -420,7 +421,7 @@ class MarqovClient:
         if len(name) > 100:
             raise ValueError("name must contain at most 100 characters")
         if not isinstance(description, str):
-            raise ValueError("description must be a string")
+            raise ValueError("description must be a string")  # noqa: TRY004 - callers catch ValueError for any bad field
         if script_type not in ("script", "task", "workflow"):
             raise ValueError("script_type must be script, task or workflow")
         _operation_key(idempotency_key)
@@ -544,7 +545,7 @@ class MarqovClient:
                 exc.idempotency_key = key
                 raise
             cause: BaseException = exc.__cause__ or exc
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - checked below for an unreadable success
             cause = exc
         else:
             return Job(transport=self._transport, job_id=job_id)
@@ -788,7 +789,7 @@ def _positive_integer(value: int, name: str) -> int:
 
 def _script_uuid(value: str, name: str) -> str:
     if not isinstance(value, str):
-        raise ValueError(f"{name} must be a UUID string")
+        raise ValueError(f"{name} must be a UUID string")  # noqa: TRY004 - callers catch ValueError for any bad field
     try:
         return str(UUID(value))
     except ValueError:

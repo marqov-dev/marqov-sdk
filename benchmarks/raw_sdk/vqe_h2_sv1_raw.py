@@ -7,19 +7,19 @@ Uses a 4-qubit hardware-efficient ansatz (Ry layers with CNOTs), COBYLA optimize
 """
 
 import os
-from pathlib import Path
-import numpy as np
-from scipy.optimize import minimize
-
-from braket.aws import AwsDevice
-from braket.circuits import Circuit
 
 # Add parent to path for harness import
 import sys
+from pathlib import Path
+
+import numpy as np
+from braket.aws import AwsDevice
+from braket.circuits import Circuit
+from scipy.optimize import minimize
+
 sys.path.insert(0, str(Path(__file__).parent))
 
-from harness import run_benchmark, save_results, print_summary
-
+from harness import print_summary, run_benchmark, save_results
 
 # Use marqov-dev profile
 os.environ.setdefault("AWS_PROFILE", "marqov-dev")
@@ -122,10 +122,9 @@ def measure_expectation(circuit: Circuit, pauli_string: str, device: AwsDevice, 
         # Calculate parity of relevant qubits
         parity = 1
         for i, pauli in enumerate(pauli_string):
-            if pauli in ['x', 'y', 'z']:
-                # Bit ordering: bitstring[0] is qubit 0
-                if bitstring[i] == '1':
-                    parity *= -1
+            # Bit ordering: bitstring[0] is qubit 0
+            if pauli in ['x', 'y', 'z'] and bitstring[i] == '1':
+                parity *= -1
         expectation += parity * count / total
 
     return expectation
@@ -181,7 +180,6 @@ def run_vqe_h2() -> tuple[dict, float | None]:
     device = AwsDevice(SV1_ARN)
 
     # Initialize parameters (8 params for 4 qubits, 2 layers)
-    n_params = 8
     # Use known good starting point near ground state
     initial_params = np.array([0.1, 0.1, -0.5, 0.5, 0.2, -0.2, 0.3, -0.3])
 
@@ -198,7 +196,7 @@ def run_vqe_h2() -> tuple[dict, float | None]:
         return energy
 
     # Run COBYLA optimizer (reduced iterations for benchmarking)
-    print(f"  Starting VQE optimization (max 20 iterations)...")
+    print("  Starting VQE optimization (max 20 iterations)...")
     result = minimize(
         objective,
         initial_params,
@@ -227,12 +225,12 @@ def run_vqe_h2() -> tuple[dict, float | None]:
 def main():
     print("VQE H₂ Benchmark - Raw Braket SDK")
     print("=" * 50)
-    print(f"Device: SV1 Simulator")
-    print(f"Qubits: 4")
-    print(f"Optimizer: COBYLA")
-    print(f"Max iterations: 20")
-    print(f"Shots per expectation: 1000")
-    print(f"Runs: 1")  # Single run - VQE is very expensive
+    print("Device: SV1 Simulator")
+    print("Qubits: 4")
+    print("Optimizer: COBYLA")
+    print("Max iterations: 20")
+    print("Shots per expectation: 1000")
+    print("Runs: 1")  # Single run - VQE is very expensive
     print()
 
     # Verify device access
@@ -262,7 +260,7 @@ def main():
     # Show VQE-specific results
     successful = [r for r in results if r.error is None]
     if successful:
-        print(f"\nVQE Results:")
+        print("\nVQE Results:")
         for r in successful:
             data = r.result_data
             print(f"  Run {r.run_number}:")

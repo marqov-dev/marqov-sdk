@@ -344,22 +344,21 @@ async def test_headline_example_dispatches_end_to_end_with_no_worker_loads():
         loads_calls.append(data[:16])
         return real_loads(data, *args, **kwargs)
 
-    async with await WorkflowEnvironment.start_time_skipping() as env:
-        async with Worker(
-            env.client,
-            task_queue="marqov-workflows",
-            workflows=[JobWorkflow],
-            activities=[execute_task, prepare_node_inputs],
-            workflow_runner=UnsandboxedWorkflowRunner(),
-        ):
-            # The documented call, decoded client side.
-            value = await vqe_step(theta).run(env.client)
+    async with await WorkflowEnvironment.start_time_skipping() as env, Worker(
+        env.client,
+        task_queue="marqov-workflows",
+        workflows=[JobWorkflow],
+        activities=[execute_task, prepare_node_inputs],
+        workflow_runner=UnsandboxedWorkflowRunner(),
+    ):
+        # The documented call, decoded client side.
+        value = await vqe_step(theta).run(env.client)
 
-            # The same graph with a loads spy over the whole worker run: Circuit
-            # arguments are unpickled only inside the task children.
-            with patch.object(cloudpickle, "loads", side_effect=spy_loads):
-                handle, _, _ = await vqe_step(theta).start_with_ids(env.client)
-                raw = await handle.result()
+        # The same graph with a loads spy over the whole worker run: Circuit
+        # arguments are unpickled only inside the task children.
+        with patch.object(cloudpickle, "loads", side_effect=spy_loads):
+            handle, _, _ = await vqe_step(theta).start_with_ids(env.client)
+            raw = await handle.result()
 
     assert value == pytest.approx(expected)
     assert _deserialize_value(json.loads(raw)["result"]) == pytest.approx(expected)
@@ -479,15 +478,14 @@ async def test_int_key_dict_reaches_the_task_with_int_keys_through_the_real_work
     def program():
         return first_angle({0: 0.3, 1: 0.7})
 
-    async with await WorkflowEnvironment.start_time_skipping() as env:
-        async with Worker(
-            env.client,
-            task_queue="marqov-workflows",
-            workflows=[JobWorkflow],
-            activities=[execute_task, prepare_node_inputs],
-            workflow_runner=UnsandboxedWorkflowRunner(),
-        ):
-            result = await program().run(env.client)
+    async with await WorkflowEnvironment.start_time_skipping() as env, Worker(
+        env.client,
+        task_queue="marqov-workflows",
+        workflows=[JobWorkflow],
+        activities=[execute_task, prepare_node_inputs],
+        workflow_runner=UnsandboxedWorkflowRunner(),
+    ):
+        result = await program().run(env.client)
 
     assert result == [["int", "int"], 0.3]
 

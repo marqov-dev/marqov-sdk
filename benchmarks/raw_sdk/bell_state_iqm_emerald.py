@@ -14,20 +14,20 @@ COST: IQM is very affordable (similar to Rigetti)
 """
 
 import os
+
+# Add parent to path for harness import
+import sys
 import time
-from pathlib import Path
 from datetime import datetime
+from pathlib import Path
 
 import boto3
 from braket.aws import AwsDevice, AwsSession
 from braket.circuits import Circuit
 
-# Add parent to path for harness import
-import sys
 sys.path.insert(0, str(Path(__file__).parent))
 
-from harness import BenchmarkResult, save_results, print_summary
-
+from harness import BenchmarkResult, print_summary, save_results
 
 # Use marqov-dev profile - IQM is in eu-north-1
 os.environ.setdefault("AWS_PROFILE", "marqov-dev")
@@ -57,7 +57,7 @@ def ensure_s3_bucket():
     try:
         s3.head_bucket(Bucket=S3_BUCKET)
         print(f"S3 bucket {S3_BUCKET} exists")
-    except:
+    except Exception:  # noqa: BLE001 - a missing or unreadable bucket is created
         print(f"Creating S3 bucket {S3_BUCKET} in eu-north-1...")
         s3.create_bucket(
             Bucket=S3_BUCKET,
@@ -125,13 +125,13 @@ def run_bell_state_emerald(shots: int = SHOTS) -> tuple[dict, float | None]:
 def main():
     print("Bell State Benchmark - IQM Emerald QPU")
     print("=" * 55)
-    print(f"Device: IQM Emerald (superconducting, 53 qubits)")
-    print(f"Region: eu-north-1 (Stockholm)")
+    print("Device: IQM Emerald (superconducting, 53 qubits)")
+    print("Region: eu-north-1 (Stockholm)")
     print(f"Shots: {SHOTS}")
-    print(f"Runs: 5")
+    print("Runs: 5")
     print()
     print("COST (IQM is affordable like Rigetti!):")
-    print(f"  Per-task fee: $0.30")
+    print("  Per-task fee: $0.30")
     print(f"  Per-shot fee: $0.00145 × {SHOTS} = ${0.00145 * SHOTS:.2f}")
     print(f"  Total per run: ${0.30 + 0.00145 * SHOTS:.2f}")
     print(f"  Estimated total (5 runs): ${5 * (0.30 + 0.00145 * SHOTS):.2f}")
@@ -140,7 +140,7 @@ def main():
     # Ensure S3 bucket exists
     try:
         ensure_s3_bucket()
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - a benchmark records the failure and moves on
         print(f"Warning: Could not verify/create S3 bucket: {e}")
         print("Continuing anyway...")
     print()
@@ -164,7 +164,7 @@ def main():
             print("Cannot run benchmark on offline device.")
             return
 
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - a benchmark reports the failure and stops
         print(f"ERROR: Could not access device: {e}")
         return
 
@@ -197,7 +197,7 @@ def main():
             queue_time = result_data.get('queue_time', 0) or 0
             print(f"done ({wall_time:.1f}s total, ~{queue_time:.1f}s queue)")
 
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - a benchmark records the failure and moves on
             wall_time = time.perf_counter() - start
             result_data = {"error_details": str(e)}
             quantum_time = None
@@ -229,7 +229,7 @@ def main():
     if successful:
         last_counts = successful[-1].result_data.get("counts", {})
         if last_counts:
-            print(f"\nMeasurement distribution (last run):")
+            print("\nMeasurement distribution (last run):")
             total_shots = sum(last_counts.values())
             for state, count in sorted(last_counts.items()):
                 pct = count / total_shots * 100
@@ -244,7 +244,7 @@ def main():
     print("\n" + "=" * 55)
     print("Comparison to Other IQM Backends:")
     print("=" * 55)
-    print(f"IQM Garnet (20 qubits):   7.7s, 97.4% fidelity, ~$1.75")
+    print("IQM Garnet (20 qubits):   7.7s, 97.4% fidelity, ~$1.75")
 
     if successful:
         wall_times = [r.wall_time_seconds for r in successful]

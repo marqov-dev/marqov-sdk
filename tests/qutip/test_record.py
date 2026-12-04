@@ -1,8 +1,13 @@
-import io, json, contextlib
+import contextlib
+import io
+import json
+from types import SimpleNamespace
+
 import numpy as np
 import pytest
-from types import SimpleNamespace
+
 from marqov.qutip.record import record
+
 
 def _fake(times, expect, states=None, seeds=None, stochastic=False):
     ns = SimpleNamespace(times=np.asarray(times), expect=expect, states=states, seeds=seeds)
@@ -63,7 +68,7 @@ def test_record_rejects_nonfinite_in_imaginary_part():
 
 def test_record_real_mesolve_integration():
     pytest.importorskip("qutip")
-    from qutip import basis, sigmaz, sigmam, mesolve
+    from qutip import basis, mesolve, sigmam, sigmaz
     res = mesolve(sigmaz(), basis(2, 0), np.linspace(0, 1, 5),
                   c_ops=[0.1 * sigmam()], e_ops=[sigmaz()])
     buf = io.StringIO()
@@ -80,9 +85,9 @@ def test_record_mcsolve_seeds_are_distinct_per_trajectory():
     a replay collapses the ensemble to one trajectory repeated. This one-line
     distinctness check is the cheapest possible guard against that."""
     pytest.importorskip("qutip")
-    from qutip import basis, sigmaz, sigmam, mcsolve
+    from qutip import basis, mcsolve, sigmam, sigmaz
     args = (sigmaz(), basis(2, 0), np.linspace(0, 1, 3))
-    kw = dict(c_ops=[0.4 * sigmam()], e_ops=[sigmaz()], ntraj=8, options={"map": "serial"})
+    kw = {"c_ops": [0.4 * sigmam()], "e_ops": [sigmaz()], "ntraj": 8, "options": {"map": "serial"}}
     res = mcsolve(*args, **kw)
     buf = io.StringIO()
     with contextlib.redirect_stdout(buf):
@@ -113,10 +118,11 @@ def test_record_mcsolve_seeds_round_trip_reproduces():
     in record.py.
     """
     pytest.importorskip("qutip")
-    from qutip import basis, sigmaz, sigmam, mcsolve
+    from qutip import basis, mcsolve, sigmam, sigmaz
+
     from marqov.qutip.record import seed_from_json
     args = (sigmaz(), basis(2, 0), np.linspace(0, 1, 3))
-    kw = dict(c_ops=[0.4 * sigmam()], e_ops=[sigmaz()], ntraj=8, options={"map": "serial"})
+    kw = {"c_ops": [0.4 * sigmam()], "e_ops": [sigmaz()], "ntraj": 8, "options": {"map": "serial"}}
     # Loop until we get a run with at least one collapse — a jump-free run does not
     # exercise the seed round-trip at all. Bounded so a pathological RNG can't hang.
     for _ in range(25):
@@ -148,10 +154,11 @@ def test_record_mcsolve_seeds_round_trip_reproduces_parallel_to_tolerance():
     guards against, and the caveat in record.py).
     """
     pytest.importorskip("qutip")
-    from qutip import basis, sigmaz, sigmam, mcsolve
+    from qutip import basis, mcsolve, sigmam, sigmaz
+
     from marqov.qutip.record import seed_from_json
     args = (sigmaz(), basis(2, 0), np.linspace(0, 1, 3))
-    kw = dict(c_ops=[0.4 * sigmam()], e_ops=[sigmaz()], ntraj=8, options={"map": "parallel"})
+    kw = {"c_ops": [0.4 * sigmam()], "e_ops": [sigmaz()], "ntraj": 8, "options": {"map": "parallel"}}
     for _ in range(25):
         res = mcsolve(*args, **kw)
         if not np.allclose(res.expect[0], 1.0):

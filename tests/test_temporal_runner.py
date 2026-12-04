@@ -7,11 +7,9 @@ from __future__ import annotations
 
 from unittest.mock import MagicMock, patch
 
-import pytest
-
 from marqov.workflows.runner import (
-    create_worker,
     JobWorkflow,
+    create_worker,
     execute_task,
     prepare_node_inputs,
 )

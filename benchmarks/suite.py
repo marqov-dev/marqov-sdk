@@ -169,7 +169,7 @@ async def run_suite(
                         top_3_outcomes=top_outcomes(result.counts),
                     )
                 )
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - a benchmark records the failure and moves on
             # Atomic skip: discard any partial rows for this backend and move on.
             print(f"skipping {backend} (failed on {in_flight}): {exc}", file=error_stream)
             continue

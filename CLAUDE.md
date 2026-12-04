@@ -11,8 +11,9 @@ AI-assisted contributor needs to work here without supervision.
 - Run the full suite with `.venv/bin/python -m pytest` before considering any
   change done. All tests must pass; do not skip or xfail a failing test to
   get to green.
-- Ruff and mypy carry some pre-existing findings. Do not fix them in a PR
-  scoped to something else, but do keep your own changed lines clean.
+- `ruff check .` and `mypy marqov` must pass; CI's Lint check is required.
+  Use the versions pinned in the `dev` extra: another release finds different
+  things.
 
 ## Scope and style
 

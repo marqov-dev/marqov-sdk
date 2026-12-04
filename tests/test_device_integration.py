@@ -246,9 +246,11 @@ class TestBraketVerbatim:
         device = self._rigetti_device()
         mock_aws = self._mock_aws_device()
         circuit = Circuit().h(0)  # H is not a Rigetti native gate
-        with patch.object(MarqovDevice, "_get_provider_device", return_value=mock_aws):
-            with pytest.raises(ValueError, match="native"):
-                device.run(circuit, shots=100, verbatim=True)
+        with (
+            patch.object(MarqovDevice, "_get_provider_device", return_value=mock_aws),
+            pytest.raises(ValueError, match="native"),
+        ):
+            device.run(circuit, shots=100, verbatim=True)
 
     def test_verbatim_rejects_explicit_measure(self) -> None:
         """Parity with BraketExecutor: an explicit Measure must raise OUR error.
@@ -266,10 +268,12 @@ class TestBraketVerbatim:
         braket_circuit = MagicMock()
         braket_circuit.instructions = [instr]
         circuit = Circuit().rx(0.5, 0)
-        with patch.object(MarqovDevice, "_get_provider_device", return_value=mock_aws):
-            with patch.object(MarqovDevice, "_to_backend_format", return_value=braket_circuit):
-                with pytest.raises(ValueError, match="native") as exc:
-                    device.run(circuit, shots=100, verbatim=True)
+        with (
+            patch.object(MarqovDevice, "_get_provider_device", return_value=mock_aws),
+            patch.object(MarqovDevice, "_to_backend_format", return_value=braket_circuit),
+            pytest.raises(ValueError, match="native") as exc,
+        ):
+            device.run(circuit, shots=100, verbatim=True)
         assert "Measure" in str(exc.value)
 
     def test_no_verbatim_box_by_default(self) -> None:
@@ -391,12 +395,11 @@ class TestRunIBMBranch:
         device = self._ibm_device()
         with patch.object(
             MarqovDevice, "_get_provider_device", return_value=self._fake_backend()
+        ), patch(
+            "qiskit_ibm_runtime.SamplerV2",
+            _stub_sampler_v2(result, recorder),
         ):
-            with patch(
-                "qiskit_ibm_runtime.SamplerV2",
-                _stub_sampler_v2(result, recorder),
-            ):
-                counts = device.run(Circuit().x(0).h(1), shots=shots)
+            counts = device.run(Circuit().x(0).h(1), shots=shots)
         return counts, recorder
 
     def test_run_returns_counts_with_qubit0_leftmost(self) -> None:

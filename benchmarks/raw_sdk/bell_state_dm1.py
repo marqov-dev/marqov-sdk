@@ -14,18 +14,17 @@ Issue: Part of simulator benchmarking progression
 """
 
 import os
+
+# Add parent to path for harness import
+import sys
 from pathlib import Path
-from datetime import datetime
 
 from braket.aws import AwsDevice
 from braket.circuits import Circuit, Noise
 
-# Add parent to path for harness import
-import sys
 sys.path.insert(0, str(Path(__file__).parent))
 
-from harness import run_benchmark, save_results, print_summary
-
+from harness import print_summary, run_benchmark, save_results
 
 # Use marqov-dev profile
 os.environ.setdefault("AWS_PROFILE", "marqov-dev")
@@ -157,9 +156,9 @@ def run_bell_state_dm1_clean() -> tuple[dict, float | None]:
 def main():
     print("Bell State Benchmark - DM1 Density Matrix Simulator")
     print("=" * 60)
-    print(f"Device: DM1 (Density Matrix Simulator)")
-    print(f"Shots: 1000")
-    print(f"Runs: 5 clean + 5 noisy")
+    print("Device: DM1 (Density Matrix Simulator)")
+    print("Shots: 1000")
+    print("Runs: 5 clean + 5 noisy")
     print()
     print("Noise Model (for noisy runs):")
     print(f"  Depolarizing rate: {DEPOLARIZING_RATE*100:.1f}% per gate")
@@ -227,7 +226,7 @@ def main():
         # Show measurement distribution from last noisy run
         last_counts = noisy_successful[-1].result_data.get("counts", {})
         if last_counts:
-            print(f"\nMeasurement distribution (last noisy run):")
+            print("\nMeasurement distribution (last noisy run):")
             total = sum(last_counts.values())
             for state, count in sorted(last_counts.items()):
                 pct = count / total * 100
@@ -237,12 +236,12 @@ def main():
     print("\n" + "=" * 60)
     print("Comparison:")
     print("=" * 60)
-    print(f"DM1 clean fidelity:     100% (expected)")
+    print("DM1 clean fidelity:     100% (expected)")
     if noisy_successful:
         noisy_fidelity = sum(r.result_data.get("fidelity", 0) for r in noisy_successful) / len(noisy_successful)
         print(f"DM1 noisy fidelity:     {noisy_fidelity:.1%}")
-    print(f"Rigetti Ankaa-3:        95.0% (from real hardware)")
-    print(f"IonQ Forte-1:           ~99% (expected, pending)")
+    print("Rigetti Ankaa-3:        95.0% (from real hardware)")
+    print("IonQ Forte-1:           ~99% (expected, pending)")
 
 
 if __name__ == "__main__":

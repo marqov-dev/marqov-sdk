@@ -4,8 +4,6 @@ from __future__ import annotations
 
 import asyncio
 
-from marqov.backends import is_azure, is_braket, is_ibm, is_simulator
-from marqov.circuits import Circuit
 from marqov._braket_native import (
     SUPPORTED_EXECUTE_OPTIONS,
     prepare_braket,
@@ -13,6 +11,8 @@ from marqov._braket_native import (
     widen_logical_counts,
 )
 from marqov._optional import require_azure, require_braket
+from marqov.backends import is_azure, is_braket, is_ibm, is_simulator
+from marqov.circuits import Circuit
 from marqov.executors._params import (
     DEFAULT_AZURE_LOCATION,
     DEFAULT_IBM_OPTIMIZATION_LEVEL,
@@ -143,9 +143,9 @@ class MarqovDevice:
             self._provider_device = provider.get_backend(self._backend)
 
         elif is_braket(self._params):
+            import boto3
             from braket.aws import AwsDevice
             from braket.aws.aws_session import AwsSession
-            import boto3
 
             device_arn = self._params["device_arn"]
 

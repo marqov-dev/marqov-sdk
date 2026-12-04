@@ -5,10 +5,10 @@ without installing QiliSDK and never submit a provider job.
 """
 
 import asyncio
-from dataclasses import dataclass
 import sys
 import threading
 import time
+from dataclasses import dataclass
 from types import ModuleType, SimpleNamespace
 
 import pytest

@@ -56,7 +56,7 @@ for action in (
 def test_azure_paths_without_the_package_name_the_extra(blocked):
     result = subprocess.run(
         [sys.executable, "-c", MISSING_AZURE.format(blocked=blocked)], cwd=ROOT,
-        capture_output=True, text=True, timeout=60,
+        capture_output=True, text=True, timeout=60, check=False,
     )
     assert result.returncode == 0, result.stdout + result.stderr
 

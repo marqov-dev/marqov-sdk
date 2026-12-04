@@ -8,8 +8,9 @@ import pytest
 
 pytest.importorskip("qiskit")
 
-from marqov import Circuit  # noqa: E402
-from qiskit.quantum_info import Operator  # noqa: E402
+from qiskit.quantum_info import Operator
+
+from marqov import Circuit
 
 CASES = {
     "H": Circuit().h(0),

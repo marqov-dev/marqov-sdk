@@ -17,12 +17,12 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
-from importlib.metadata import version
 import json
 import platform
 import time
-from numbers import Integral
 from dataclasses import dataclass
+from importlib.metadata import version
+from numbers import Integral
 from typing import TYPE_CHECKING, Any, Literal
 
 from marqov.circuits import Circuit

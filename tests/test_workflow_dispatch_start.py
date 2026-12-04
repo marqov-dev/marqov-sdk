@@ -1,7 +1,8 @@
 """Tests for WorkflowDispatch.start_with_ids() — non-blocking workflow start."""
 
-import pytest
 from unittest.mock import AsyncMock, MagicMock, patch
+
+import pytest
 
 
 class TestStartWithIds:

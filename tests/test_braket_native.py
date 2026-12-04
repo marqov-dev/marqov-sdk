@@ -14,7 +14,7 @@ from marqov.device import MarqovDevice
 from marqov.executors.braket import BraketExecutor, BraketExecutorConfig
 
 ARN = "arn:aws:braket:us-west-1::device/qpu/rigetti/Cepheus-1-108Q"
-PHYSICAL = dict(preserve_qubit_labels=True, verbatim=True, disable_qubit_rewiring=True)
+PHYSICAL = {"preserve_qubit_labels": True, "verbatim": True, "disable_qubit_rewiring": True}
 
 
 def native():
@@ -35,7 +35,7 @@ def records(circuit):
 def providers(arn=ARN, backend="rigetti"):
     task = SimpleNamespace(
         id="offline-task",
-        metadata=lambda: {},
+        metadata=dict,
         result=lambda: SimpleNamespace(
             measurement_counts={"10": 4},
             measured_qubits=[7, 1],

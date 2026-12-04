@@ -116,7 +116,7 @@ def _is_blank(value: Any) -> bool:
 def validate_seconds(name: str, value: object) -> float:
     """Return ``value`` as positive, finite float seconds, or raise ValueError."""
     if isinstance(value, bool) or not isinstance(value, numbers.Real):
-        raise ValueError(f"{name} must be a real number of seconds, got {value!r}")
+        raise ValueError(f"{name} must be a real number of seconds, got {value!r}")  # noqa: TRY004 - documented to raise ValueError
     try:
         seconds = float(value)
     except OverflowError:

@@ -136,7 +136,6 @@ class _MarqovGroup(click.Group):
 @click.version_option(version=__version__)
 def main() -> None:
     """Marqov - Quantum workflow orchestration."""
-    pass
 
 
 @main.command()
@@ -252,7 +251,7 @@ def status(workflow_id: str, host: str, port: int) -> None:
                 result = await handle.result()
                 click.echo(f"\nResult: {json.dumps(result, indent=2, default=str)}")
 
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - any failure becomes a one-line CLI error
             click.echo(f"Error: {e}", err=True)
             raise SystemExit(1)
 
@@ -262,7 +261,6 @@ def status(workflow_id: str, host: str, port: int) -> None:
 @main.group()
 def worker() -> None:
     """Manage Temporal workers."""
-    pass
 
 
 @worker.command(name="start")
@@ -316,7 +314,7 @@ def worker_start(
                         activities.append(obj)
                         click.echo(f"Loaded activity: {name}")
 
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - a module that fails to load is reported and skipped
             click.echo(f"Warning: Could not load {spec}: {e}", err=True)
 
     async def run_worker():

@@ -2,6 +2,13 @@
 
 import pytest
 
+from marqov.platform._models import (
+    Backend,
+    JobStatus,
+    PlatformInfo,
+    PlatformResult,
+    is_terminal,
+)
 from marqov.platform.errors import (
     AuthenticationError,
     BackendUnavailable,
@@ -13,14 +20,6 @@ from marqov.platform.errors import (
     RateLimited,
     TransportError,
 )
-from marqov.platform._models import (
-    Backend,
-    JobStatus,
-    PlatformInfo,
-    PlatformResult,
-    is_terminal,
-)
-
 
 # ---------------------------------------------------------------------------
 # Error hierarchy

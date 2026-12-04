@@ -25,7 +25,7 @@ import time
 from dataclasses import dataclass
 from functools import partial
 from numbers import Integral
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, ClassVar
 
 try:
     import boto3
@@ -117,7 +117,7 @@ class BraketExecutorConfig:
     timeout_seconds: float | None = None
 
 
-def _serialize_execution_windows(device: "AwsDevice") -> list[dict[str, str]] | None:
+def _serialize_execution_windows(device: AwsDevice) -> list[dict[str, str]] | None:
     """Serialize a Braket device's executionWindows into a portable, JSON-friendly shape.
 
     Shape: ``[{"executionDay": <ExecutionDay .value, e.g. "Everyday">, "windowStartHour": "HH:MM:SS",
@@ -137,7 +137,7 @@ def _serialize_execution_windows(device: "AwsDevice") -> list[dict[str, str]] | 
             }
             for w in device.properties.service.executionWindows
         ]
-    except Exception:
+    except Exception:  # noqa: BLE001 - execution windows are optional detail
         return None
 
 
@@ -429,7 +429,7 @@ class BraketExecutor(BaseExecutor):
                 partial(self._cancel_task_sync, job_id),
             )
             return True
-        except Exception:
+        except Exception:  # noqa: BLE001 - cancel() reports failure as False
             return False
 
     async def get_device_status(self) -> str:
@@ -450,7 +450,7 @@ class BraketExecutor(BaseExecutor):
         status = await self.get_device_status()
         return status == "ONLINE"
 
-    _BRAKET_STATUS_MAP = {
+    _BRAKET_STATUS_MAP: ClassVar[dict[str, str]] = {
         "ONLINE": "online",
         "OFFLINE": "offline",
         "RETIRED": "offline",
@@ -471,7 +471,7 @@ class BraketExecutor(BaseExecutor):
                 if queue_info and queue_info.quantum_tasks:
                     queue_depth = sum(_queue_count(n) for n in queue_info.quantum_tasks.values())
                     queue_time_seconds = queue_depth * 30
-            except Exception:
+            except Exception:  # noqa: BLE001, S110 - queue depth is optional detail
                 pass
 
             return DeviceStatus(
@@ -480,7 +480,7 @@ class BraketExecutor(BaseExecutor):
                 queue_time_seconds=queue_time_seconds,
                 execution_windows=_serialize_execution_windows(device),
             )
-        except Exception:
+        except Exception:  # noqa: BLE001 - an unreadable status maps to maintenance
             return DeviceStatus(status="maintenance", queue_depth=None, queue_time_seconds=None)
 
     async def get_queue_depth(self) -> dict[str, int]:
@@ -498,5 +498,5 @@ class BraketExecutor(BaseExecutor):
                 getattr(queue, "value", queue): _queue_count(count)
                 for queue, count in (queue_info.quantum_tasks or {}).items()
             }
-        except Exception:
+        except Exception:  # noqa: BLE001 - an unreadable queue reports as empty
             return {}

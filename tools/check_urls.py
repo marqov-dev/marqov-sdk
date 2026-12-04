@@ -83,7 +83,7 @@ def _check(url: str) -> tuple[str, str]:
             if attempt == 1:  # transient (timeout / refused) — retry once
                 continue
             return ("warn", f"unreachable (transient?): {reason}")
-        except (socket.timeout, TimeoutError) as e:
+        except TimeoutError as e:
             if attempt == 1:
                 continue
             return ("warn", f"timeout: {e}")

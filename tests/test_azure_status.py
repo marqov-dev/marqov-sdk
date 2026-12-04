@@ -79,7 +79,7 @@ class TestAzureStatusCannotTell:
 
     @pytest.mark.asyncio
     async def test_missing_target_is_maintenance(self) -> None:
-        executor = _executor(SimpleNamespace(get_targets=lambda: []))
+        executor = _executor(SimpleNamespace(get_targets=list))
         assert await executor.get_device_status() == "Unknown"
         assert (await executor.get_status()).status == "maintenance"
         assert await executor.is_device_available() is False

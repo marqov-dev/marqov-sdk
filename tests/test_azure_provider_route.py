@@ -19,7 +19,7 @@ from __future__ import annotations
 
 import re
 from types import SimpleNamespace
-from typing import Any
+from typing import Any, Self
 from unittest.mock import Mock, patch
 
 import pytest
@@ -110,7 +110,7 @@ class _Submission:
             for result in _RECORD.findall(qir)
         )
 
-    def __enter__(self) -> _Submission:
+    def __enter__(self) -> Self:
         submission = self
 
         def fake_upload(backend, job_name, input_data, input_params, metadata, **options):
@@ -128,7 +128,7 @@ class _Submission:
             patcher.start()
         return self
 
-    def __exit__(self, *exc: Any) -> None:
+    def __exit__(self, *exc: object) -> None:
         for patcher in self._patches:
             patcher.stop()
 
@@ -249,9 +249,8 @@ class TestExecutorSubmission:
         with patch.object(
             AzureQuantumExecutor, "_create_workspace_sync",
             side_effect=AssertionError("Azure must not be contacted"),
-        ):
-            with pytest.raises(ValueError, match=r"'pasqal\.sim\.emu-tn'.*pulse"):
-                await executor.execute(Circuit().x(0), shots=5)
+        ), pytest.raises(ValueError, match=r"'pasqal\.sim\.emu-tn'.*pulse"):
+            await executor.execute(Circuit().x(0), shots=5)
 
 
 class TestDeviceSubmission:
@@ -318,14 +317,18 @@ class TestDeviceSubmission:
         assert device_counts == result.counts == {PROBE_KEY: 8}
 
     def test_device_refuses_pasqal_before_azure_is_contacted(self) -> None:
-        with patch("azure.quantum.Workspace", side_effect=AssertionError("Azure must not be contacted")):
-            with pytest.raises(ValueError, match=r"'pasqal\.sim\.emu-tn'.*pulse"):
-                _device("pasqal.sim.emu-tn").run(Circuit().x(0), shots=5)
+        with (
+            patch("azure.quantum.Workspace", side_effect=AssertionError("Azure must not be contacted")),
+            pytest.raises(ValueError, match=r"'pasqal\.sim\.emu-tn'.*pulse"),
+        ):
+            _device("pasqal.sim.emu-tn").run(Circuit().x(0), shots=5)
 
     def test_device_refuses_a_circuit_without_qubits(self) -> None:
-        with patch("azure.quantum.Workspace", side_effect=AssertionError("Azure must not be contacted")):
-            with pytest.raises(ValueError, match=r"'ionq\.simulator'.*no qubits"):
-                _device("ionq.simulator").run(Circuit(), shots=5)
+        with (
+            patch("azure.quantum.Workspace", side_effect=AssertionError("Azure must not be contacted")),
+            pytest.raises(ValueError, match=r"'ionq\.simulator'.*no qubits"),
+        ):
+            _device("ionq.simulator").run(Circuit(), shots=5)
 
     def test_device_raises_naming_the_target_when_the_job_fails(self) -> None:
         target, provider_id = "rigetti.sim.qvm", "rigetti"
@@ -336,7 +339,9 @@ class TestDeviceSubmission:
             native.details.status = "Failed"
             return AzureQuantumJob(backend, azure_job=native)
 
-        with patch("azure.quantum.Workspace", return_value=workspace), \
-                patch.object(AzureBackendBase, "_run", failed_upload):
-            with pytest.raises(RuntimeError, match=r"Job failed.*'rigetti\.sim\.qvm'"):
-                _device(target).run(Circuit().x(0), shots=5)
+        with (
+            patch("azure.quantum.Workspace", return_value=workspace),
+            patch.object(AzureBackendBase, "_run", failed_upload),
+            pytest.raises(RuntimeError, match=r"Job failed.*'rigetti\.sim\.qvm'"),
+        ):
+            _device(target).run(Circuit().x(0), shots=5)

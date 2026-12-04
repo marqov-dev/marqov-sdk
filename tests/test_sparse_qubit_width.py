@@ -15,7 +15,6 @@ import pytest
 from marqov.circuits import Circuit
 from marqov.executors.local import LocalExecutor, LocalExecutorConfig
 
-
 # Y and Rz are left out: QuantumFlow's Y.run and Rz.run differ from their own
 # operators by a global phase (see test_circuits.py), and these checks compare
 # complex amplitudes exactly.

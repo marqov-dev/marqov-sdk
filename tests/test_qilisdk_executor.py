@@ -98,8 +98,8 @@ class TestQiliSDKExecutor:
     @pytest.mark.parametrize("simulator", ["qilisim", "qutip"])
     async def test_provenance_matches_actual_engine_and_counts(self, simulator: str) -> None:
         import hashlib
-        from importlib.metadata import version
         import json
+        from importlib.metadata import version
 
         executor = QiliSDKExecutor(QiliSDKExecutorConfig(
             simulator=simulator, compute_provider="isolated-test-runtime"

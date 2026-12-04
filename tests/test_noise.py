@@ -1,11 +1,10 @@
 """Tests for marqov.simulation.noise module."""
 
 import math
+from unittest.mock import MagicMock, patch
 
 import numpy as np
 import pytest
-
-from unittest.mock import MagicMock, patch
 
 from marqov.circuits import Circuit
 from marqov.simulation.backends import SIMULATION_BACKENDS
@@ -358,11 +357,13 @@ class TestExecutorNoiseIntegration:
         mock_qristal = MagicMock()
         mock_qristal.session.return_value = mock_session
 
-        with patch.dict("sys.modules", {"qristal": MagicMock(), "qristal.core": mock_qristal}):
-            with patch.object(type(mock_session), "__setattr__", tracking_setattr):
-                executor = SimulationExecutor(config)
-                circuit = Circuit().h(0)
-                await executor.execute(circuit, shots=100)
+        with (
+            patch.dict("sys.modules", {"qristal": MagicMock(), "qristal.core": mock_qristal}),
+            patch.object(type(mock_session), "__setattr__", tracking_setattr),
+        ):
+            executor = SimulationExecutor(config)
+            circuit = Circuit().h(0)
+            await executor.execute(circuit, shots=100)
 
         # Should force aer, not qpp
         assert assigned.get("acc") == "aer"
@@ -391,11 +392,13 @@ class TestExecutorNoiseIntegration:
         mock_qristal = MagicMock()
         mock_qristal.session.return_value = mock_session
 
-        with patch.dict("sys.modules", {"qristal": MagicMock(), "qristal.core": mock_qristal}):
-            with patch.object(type(mock_session), "__setattr__", tracking_setattr):
-                executor = SimulationExecutor(config)
-                circuit = Circuit().h(0)
-                await executor.execute(circuit, shots=100)
+        with (
+            patch.dict("sys.modules", {"qristal": MagicMock(), "qristal.core": mock_qristal}),
+            patch.object(type(mock_session), "__setattr__", tracking_setattr),
+        ):
+            executor = SimulationExecutor(config)
+            circuit = Circuit().h(0)
+            await executor.execute(circuit, shots=100)
 
         assert assigned.get("noise") is True
         assert "noise_model" in assigned
@@ -419,11 +422,13 @@ class TestExecutorNoiseIntegration:
         mock_qristal = MagicMock()
         mock_qristal.session.return_value = mock_session
 
-        with patch.dict("sys.modules", {"qristal": MagicMock(), "qristal.core": mock_qristal}):
-            with patch.object(type(mock_session), "__setattr__", tracking_setattr):
-                executor = SimulationExecutor(config)
-                circuit = Circuit().h(0)
-                await executor.execute(circuit, shots=100)
+        with (
+            patch.dict("sys.modules", {"qristal": MagicMock(), "qristal.core": mock_qristal}),
+            patch.object(type(mock_session), "__setattr__", tracking_setattr),
+        ):
+            executor = SimulationExecutor(config)
+            circuit = Circuit().h(0)
+            await executor.execute(circuit, shots=100)
 
         assert assigned.get("acc") == "qpp"
         assert "noise" not in assigned
@@ -455,11 +460,13 @@ class TestExecutorStateVector:
         mock_qristal = MagicMock()
         mock_qristal.session.return_value = mock_session
 
-        with patch.dict("sys.modules", {"qristal": MagicMock(), "qristal.core": mock_qristal}):
-            with patch.object(type(mock_session), "__setattr__", tracking_setattr):
-                executor = SimulationExecutor(config)
-                circuit = Circuit().h(0)
-                result = await executor.execute(circuit, shots=100)
+        with (
+            patch.dict("sys.modules", {"qristal": MagicMock(), "qristal.core": mock_qristal}),
+            patch.object(type(mock_session), "__setattr__", tracking_setattr),
+        ):
+            executor = SimulationExecutor(config)
+            circuit = Circuit().h(0)
+            result = await executor.execute(circuit, shots=100)
 
         assert assigned.get("get_state_vec") is True
         assert "state_vector" in result.metadata

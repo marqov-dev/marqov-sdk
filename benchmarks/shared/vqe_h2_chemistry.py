@@ -19,10 +19,11 @@ Reference:
 
 from __future__ import annotations
 
+from collections.abc import Callable
+from typing import Any, Protocol
+
 import numpy as np
 from scipy.optimize import minimize
-from typing import Any, Callable, Protocol
-
 
 # H₂ Hamiltonian at R=0.75Å, STO-3G basis, Jordan-Wigner mapping
 # Generated using PennyLane + PySCF
@@ -198,10 +199,9 @@ def compute_expectation_from_counts(counts: dict[str, int], pauli_string: str) -
         parity = 1
         # Braket uses big-endian: bitstring[0] is qubit 0
         for i, pauli in enumerate(pauli_string.lower()):
-            if pauli in ['x', 'y', 'z']:
-                # Eigenvalue is +1 for |0⟩, -1 for |1⟩
-                if bitstring[i] == '1':
-                    parity *= -1
+            # Eigenvalue is +1 for |0⟩, -1 for |1⟩
+            if pauli in ['x', 'y', 'z'] and bitstring[i] == '1':
+                parity *= -1
         expectation += parity * count / total
 
     return expectation
