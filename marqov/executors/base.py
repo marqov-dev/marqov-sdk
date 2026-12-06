@@ -6,7 +6,7 @@ All executors must inherit from BaseExecutor and implement the execute method.
 from abc import ABC, abstractmethod
 from collections.abc import Collection, Mapping
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, ClassVar
 
 from marqov.circuits import Circuit
 
@@ -92,7 +92,7 @@ class BaseExecutor(ABC):
     """
 
     # Framework module prefixes → (display name, extra name, conversion method).
-    _FRAMEWORK_HINTS: dict[str, tuple[str, str, str]] = {
+    _FRAMEWORK_HINTS: ClassVar[dict[str, tuple[str, str, str]]] = {
         "qiskit": ("Qiskit QuantumCircuit", "qiskit", "Circuit.from_qiskit(your_circuit)"),
         "cirq": ("Cirq Circuit", "cirq", "Circuit.from_cirq(your_circuit)"),
         "pennylane": ("PennyLane tape", "pennylane", "Circuit.from_pennylane(your_tape)"),
@@ -153,7 +153,6 @@ class BaseExecutor(ABC):
         Returns:
             ExecutionResult with measurement counts and metadata.
         """
-        pass
 
     async def cancel(self, job_id: str) -> bool:
         """Cancel a running job.

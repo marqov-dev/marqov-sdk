@@ -33,7 +33,7 @@ def native():
 def providers():
     task = SimpleNamespace(
         id="offline-task",
-        metadata=lambda: {},
+        metadata=dict,
         result=lambda: SimpleNamespace(
             measurement_counts={"10": 4},
             measured_qubits=[0, 1],

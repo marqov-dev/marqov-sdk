@@ -31,7 +31,7 @@ def _make_session(router) -> MagicMock:
     """
     session = MagicMock()
 
-    def request(method, url, **kwargs):  # noqa: ANN001, ANN202
+    def request(method, url, **kwargs):
         response = MagicMock()
         response.json.return_value = router(method, url, **kwargs)
         response.raise_for_status.return_value = None
@@ -210,7 +210,7 @@ class TestIonQExecutorExecute:
     async def test_execute_returns_result(self) -> None:
         """A completed job yields counts from the histogram."""
 
-        def router(method, url, **kwargs):  # noqa: ANN001, ANN202
+        def router(method, url, **kwargs):
             if method == "POST" and url.endswith("/jobs"):
                 return {"id": "job-123", "status": "submitted"}
             if method == "GET" and url.endswith("/jobs/job-123"):
@@ -241,7 +241,7 @@ class TestIonQExecutorExecute:
         """The submission payload carries the QASM input format."""
         captured: dict = {}
 
-        def router(method, url, **kwargs):  # noqa: ANN001, ANN202
+        def router(method, url, **kwargs):
             if method == "POST":
                 captured.update(kwargs.get("json", {}))
                 return {"id": "job-1", "status": "submitted"}
@@ -263,7 +263,7 @@ class TestIonQExecutorExecute:
     async def test_execute_uses_results_endpoint_when_no_inline_histogram(self) -> None:
         """Falls back to /results and unwraps a wrapped histogram shape."""
 
-        def router(method, url, **kwargs):  # noqa: ANN001, ANN202
+        def router(method, url, **kwargs):
             if method == "POST":
                 return {"id": "job-9", "status": "submitted"}
             if url.endswith("/jobs/job-9/results"):
@@ -284,7 +284,7 @@ class TestIonQExecutorExecute:
     async def test_execute_preserves_zero_execution_time(self) -> None:
         """A reported execution_time of 0 is preserved, not treated as missing."""
 
-        def router(method, url, **kwargs):  # noqa: ANN001, ANN202
+        def router(method, url, **kwargs):
             if method == "POST":
                 return {"id": "job-0", "status": "submitted"}
             return {
@@ -306,7 +306,7 @@ class TestIonQExecutorExecute:
     async def test_execute_falls_back_to_wall_time_when_unreported(self) -> None:
         """When IonQ omits execution_time, wall time (a positive float) is used."""
 
-        def router(method, url, **kwargs):  # noqa: ANN001, ANN202
+        def router(method, url, **kwargs):
             if method == "POST":
                 return {"id": "job-w", "status": "submitted"}
             return {"status": "completed", "data": {"histogram": {"0": 1.0}}}
@@ -325,7 +325,7 @@ class TestIonQExecutorExecute:
         """Execute keeps polling while the job is still running."""
         calls = {"n": 0}
 
-        def router(method, url, **kwargs):  # noqa: ANN001, ANN202
+        def router(method, url, **kwargs):
             if method == "POST":
                 return {"id": "job-xyz", "status": "submitted"}
             calls["n"] += 1
@@ -347,7 +347,7 @@ class TestIonQExecutorExecute:
     async def test_execute_records_job_id(self) -> None:
         """The submitted job id is tracked for cancellation."""
 
-        def router(method, url, **kwargs):  # noqa: ANN001, ANN202
+        def router(method, url, **kwargs):
             if method == "POST":
                 return {"id": "track-me", "status": "submitted"}
             return {"status": "completed", "data": {"histogram": {"0": 1.0}}}
@@ -366,7 +366,7 @@ class TestIonQExecutorExecute:
         """A simulator noise model is included in the submission payload."""
         captured: dict = {}
 
-        def router(method, url, **kwargs):  # noqa: ANN001, ANN202
+        def router(method, url, **kwargs):
             if method == "POST":
                 captured.update(kwargs.get("json", {}))
                 return {"id": "job-1", "status": "submitted"}
@@ -384,7 +384,7 @@ class TestIonQExecutorExecute:
     async def test_execute_times_out(self) -> None:
         """A perpetually-running job raises TimeoutError when timeout_seconds is set."""
 
-        def router(method, url, **kwargs):  # noqa: ANN001, ANN202
+        def router(method, url, **kwargs):
             if method == "POST":
                 return {"id": "job-t", "status": "submitted"}
             return {"status": "running"}  # never reaches a terminal state
@@ -394,15 +394,14 @@ class TestIonQExecutorExecute:
         )
         executor = IonQExecutor(config, session=_make_session(router))
         circuit = Circuit().h(0)
-        with _patch_qasm(num_qubits=1):
-            with pytest.raises(asyncio.TimeoutError):
-                await executor.execute(circuit, shots=10)
+        with _patch_qasm(num_qubits=1), pytest.raises(asyncio.TimeoutError):
+            await executor.execute(circuit, shots=10)
 
     @pytest.mark.asyncio
     async def test_execute_failed_job_raises(self) -> None:
         """A failed job raises RuntimeError with the IonQ message."""
 
-        def router(method, url, **kwargs):  # noqa: ANN001, ANN202
+        def router(method, url, **kwargs):
             if method == "POST":
                 return {"id": "bad-job", "status": "submitted"}
             return {"status": "failed", "failure": {"error": "boom"}}
@@ -411,9 +410,8 @@ class TestIonQExecutorExecute:
             IonQExecutorConfig(api_key="k"), session=_make_session(router)
         )
         circuit = Circuit().h(0)
-        with _patch_qasm(num_qubits=1):
-            with pytest.raises(RuntimeError, match="boom"):
-                await executor.execute(circuit, shots=10)
+        with _patch_qasm(num_qubits=1), pytest.raises(RuntimeError, match="boom"):
+            await executor.execute(circuit, shots=10)
 
 
 class TestIonQPollingTerminalStates:
@@ -425,7 +423,7 @@ class TestIonQPollingTerminalStates:
     """
 
     @staticmethod
-    def _counting_router(job_status: str, job_id: str = "job-1"):  # noqa: ANN205
+    def _counting_router(job_status: str, job_id: str = "job-1"):
         """Build a router stuck on ``job_status`` that counts poll and cancel calls.
 
         Returns:
@@ -434,7 +432,7 @@ class TestIonQPollingTerminalStates:
         """
         calls = {"poll": 0, "cancel": 0}
 
-        def router(method, url, **kwargs):  # noqa: ANN001, ANN202
+        def router(method, url, **kwargs):
             if method == "POST" and url.endswith("/jobs"):
                 return {"id": job_id, "status": "submitted"}
             if method == "PUT" and url.endswith(f"/jobs/{job_id}/status/cancel"):
@@ -456,9 +454,11 @@ class TestIonQPollingTerminalStates:
         )
         executor = IonQExecutor(config, session=_make_session(router))
 
-        with _patch_qasm(num_qubits=1):
-            with pytest.raises(RuntimeError, match="unknown status 'deleted'"):
-                await executor.execute(Circuit().h(0), shots=10)
+        with (
+            _patch_qasm(num_qubits=1),
+            pytest.raises(RuntimeError, match="unknown status 'deleted'"),
+        ):
+            await executor.execute(Circuit().h(0), shots=10)
 
         # Fail on the first sighting rather than after a retry budget.
         assert calls["poll"] == 1
@@ -472,9 +472,8 @@ class TestIonQPollingTerminalStates:
         )
         executor = IonQExecutor(config, session=_make_session(router))
 
-        with _patch_qasm(num_qubits=1):
-            with pytest.raises(RuntimeError, match="job-42"):
-                await executor.execute(Circuit().h(0), shots=10)
+        with _patch_qasm(num_qubits=1), pytest.raises(RuntimeError, match="job-42"):
+            await executor.execute(Circuit().h(0), shots=10)
 
     @pytest.mark.parametrize("status", ["submitted", "ready", "running"])
     @pytest.mark.asyncio
@@ -482,7 +481,7 @@ class TestIonQPollingTerminalStates:
         """Documented in-progress statuses are polled, not treated as unknown."""
         calls = {"n": 0}
 
-        def router(method, url, **kwargs):  # noqa: ANN001, ANN202
+        def router(method, url, **kwargs):
             if method == "POST":
                 return {"id": "job-p", "status": "submitted"}
             calls["n"] += 1
@@ -510,9 +509,8 @@ class TestIonQPollingTerminalStates:
         )
         executor = IonQExecutor(config, session=_make_session(router))
 
-        with _patch_qasm(num_qubits=1):
-            with pytest.raises(TimeoutError):
-                await executor.execute(Circuit().h(0), shots=10)
+        with _patch_qasm(num_qubits=1), pytest.raises(TimeoutError):
+            await executor.execute(Circuit().h(0), shots=10)
 
         assert calls["cancel"] == 1
 
@@ -541,7 +539,7 @@ class TestIonQPollingTerminalStates:
         """The happy path never touches the cancel endpoint."""
         calls = {"cancel": 0}
 
-        def router(method, url, **kwargs):  # noqa: ANN001, ANN202
+        def router(method, url, **kwargs):
             if method == "POST":
                 return {"id": "job-ok", "status": "submitted"}
             if method == "PUT":
@@ -561,7 +559,7 @@ class TestIonQPollingTerminalStates:
     async def test_cancel_failure_does_not_mask_the_timeout(self) -> None:
         """A failing cancel request is swallowed; the TimeoutError still surfaces."""
 
-        def router(method, url, **kwargs):  # noqa: ANN001, ANN202
+        def router(method, url, **kwargs):
             if method == "POST":
                 return {"id": "job-x", "status": "submitted"}
             if method == "PUT":
@@ -573,9 +571,8 @@ class TestIonQPollingTerminalStates:
         )
         executor = IonQExecutor(config, session=_make_session(router))
 
-        with _patch_qasm(num_qubits=1):
-            with pytest.raises(TimeoutError):
-                await executor.execute(Circuit().h(0), shots=10)
+        with _patch_qasm(num_qubits=1), pytest.raises(TimeoutError):
+            await executor.execute(Circuit().h(0), shots=10)
 
     @pytest.mark.asyncio
     async def test_second_cancellation_during_cleanup_propagates(self) -> None:
@@ -588,7 +585,7 @@ class TestIonQPollingTerminalStates:
         in_flight = threading.Event()
         release = threading.Event()
 
-        def router(method, url, **kwargs):  # noqa: ANN001, ANN202
+        def router(method, url, **kwargs):
             if method == "POST":
                 return {"id": "job-2c", "status": "submitted"}
             if method == "PUT":
@@ -623,7 +620,7 @@ class TestRequestHeaders:
         """Caller-supplied headers merge with auth headers (no TypeError)."""
         captured: dict = {}
 
-        def router(method, url, **kwargs):  # noqa: ANN001, ANN202
+        def router(method, url, **kwargs):
             captured.update(kwargs)
             return {"ok": True}
 
@@ -643,7 +640,7 @@ class TestIonQExecutorCancel:
     async def test_cancel_success(self) -> None:
         """Cancel returns True on success."""
 
-        def router(method, url, **kwargs):  # noqa: ANN001, ANN202
+        def router(method, url, **kwargs):
             assert method == "PUT"
             assert url.endswith("/jobs/job-1/status/cancel")
             return {}
@@ -667,7 +664,7 @@ class TestIonQExecutorGetStatus:
 
     @pytest.mark.asyncio
     async def test_available_maps_to_online(self) -> None:
-        def router(method, url, **kwargs):  # noqa: ANN001, ANN202
+        def router(method, url, **kwargs):
             return {"status": "available", "jobs_queued": 4, "average_queue_time": 120}
 
         executor = IonQExecutor(
@@ -682,7 +679,7 @@ class TestIonQExecutorGetStatus:
     async def test_zero_queue_depth_preserved(self) -> None:
         """A queue_depth of 0 (empty queue) is reported, not treated as missing."""
 
-        def router(method, url, **kwargs):  # noqa: ANN001, ANN202
+        def router(method, url, **kwargs):
             return {"status": "available", "queue_depth": 0, "jobs_queued": 5}
 
         executor = IonQExecutor(
@@ -693,7 +690,7 @@ class TestIonQExecutorGetStatus:
 
     @pytest.mark.asyncio
     async def test_unavailable_maps_to_offline(self) -> None:
-        def router(method, url, **kwargs):  # noqa: ANN001, ANN202
+        def router(method, url, **kwargs):
             return {"status": "unavailable"}
 
         executor = IonQExecutor(
@@ -704,7 +701,7 @@ class TestIonQExecutorGetStatus:
 
     @pytest.mark.asyncio
     async def test_calibrating_maps_to_maintenance(self) -> None:
-        def router(method, url, **kwargs):  # noqa: ANN001, ANN202
+        def router(method, url, **kwargs):
             return {"status": "calibrating"}
 
         executor = IonQExecutor(

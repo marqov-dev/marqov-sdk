@@ -182,7 +182,7 @@ def test_a_class_defined_in_main_is_untouched_by_build_capture_and_prepare(tmp_p
     env = {**os.environ, "PYTHONPATH": os.pathsep.join([str(REPO_ROOT), *sys.path])}
 
     done = subprocess.run(
-        [sys.executable, str(script)], capture_output=True, text=True, env=env, timeout=120
+        [sys.executable, str(script)], capture_output=True, text=True, env=env, timeout=120, check=False
     )
 
     assert done.returncode == 0, done.stderr

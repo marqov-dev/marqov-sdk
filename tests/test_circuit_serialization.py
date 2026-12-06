@@ -6,16 +6,17 @@ import numpy as np
 import pytest
 import quantumflow as qf
 
-from marqov.circuits import Circuit
-
 # Derive Braket coverage from its pinned converter map, not the reader map.
 from quantumflow.xbraket import BRAKET_TO_QF
+
+from marqov.circuits import Circuit
 
 BRAKET_GATES = sorted(BRAKET_TO_QF)
 
 
 def imported_braket_gate(name, angle):
-    from braket.circuits import Circuit as BK, Instruction, gates
+    from braket.circuits import Circuit as BK
+    from braket.circuits import Instruction, gates
     from braket.circuits.angled_gate import AngledGate
 
     constructor = getattr(gates, name)

@@ -1,9 +1,9 @@
 """Keep dependency-heavy CI for executable changes; never hide unknown paths."""
 import json
 import os
-from pathlib import Path, PurePosixPath
 import re
 import subprocess
+from pathlib import Path, PurePosixPath
 
 ROOT_DOCS = {
     "README.md", "README.rst", "CHANGELOG.md", "CHANGELOG.rst",

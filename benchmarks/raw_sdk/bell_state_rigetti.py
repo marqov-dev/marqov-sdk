@@ -10,20 +10,20 @@ Total estimated cost for 5 runs: ~$6.00
 """
 
 import os
+
+# Add parent to path for harness import
+import sys
 import time
-from pathlib import Path
 from datetime import datetime
+from pathlib import Path
 
 import boto3
 from braket.aws import AwsDevice, AwsSession
 from braket.circuits import Circuit
 
-# Add parent to path for harness import
-import sys
 sys.path.insert(0, str(Path(__file__).parent))
 
-from harness import BenchmarkResult, save_results, print_summary
-
+from harness import BenchmarkResult, print_summary, save_results
 
 # Use marqov-dev profile - Rigetti is in us-west-1
 os.environ.setdefault("AWS_PROFILE", "marqov-dev")
@@ -103,16 +103,16 @@ def run_bell_state_rigetti(shots: int = 1000) -> tuple[dict, float | None]:
 def main():
     print("Bell State Benchmark - Rigetti Ankaa-3 QPU")
     print("=" * 55)
-    print(f"Device: Rigetti Ankaa-3 (superconducting, 82 qubits)")
-    print(f"Region: us-west-1")
-    print(f"Shots: 1000")
-    print(f"Runs: 5")
+    print("Device: Rigetti Ankaa-3 (superconducting, 82 qubits)")
+    print("Region: us-west-1")
+    print("Shots: 1000")
+    print("Runs: 5")
     print()
     print("COST WARNING:")
-    print(f"  Per-task fee: $0.30")
-    print(f"  Per-shot fee: $0.00090 × 1000 = $0.90")
-    print(f"  Total per run: ~$1.20")
-    print(f"  Estimated total: ~$6.00")
+    print("  Per-task fee: $0.30")
+    print("  Per-shot fee: $0.00090 × 1000 = $0.90")
+    print("  Total per run: ~$1.20")
+    print("  Estimated total: ~$6.00")
     print()
 
     # Verify device access
@@ -134,7 +134,7 @@ def main():
             print("Cannot run benchmark on offline device.")
             return
 
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - a benchmark reports the failure and stops
         print(f"ERROR: Could not access device: {e}")
         return
 
@@ -164,7 +164,7 @@ def main():
             queue_time = result_data.get('queue_time', 0) or 0
             print(f"done ({wall_time:.1f}s total, ~{queue_time:.1f}s queue)")
 
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - a benchmark records the failure and moves on
             wall_time = time.perf_counter() - start
             result_data = {"error_details": str(e)}
             quantum_time = None
@@ -196,7 +196,7 @@ def main():
     if successful:
         last_counts = successful[-1].result_data.get("counts", {})
         if last_counts:
-            print(f"\nMeasurement distribution (last run):")
+            print("\nMeasurement distribution (last run):")
             total_shots = sum(last_counts.values())
             for state, count in sorted(last_counts.items()):
                 pct = count / total_shots * 100
@@ -204,10 +204,9 @@ def main():
 
             # Calculate fidelity estimate
             bell_states = last_counts.get("00", 0) + last_counts.get("11", 0)
-            error_states = last_counts.get("01", 0) + last_counts.get("10", 0)
             fidelity = bell_states / total_shots
             print(f"\nBell state fidelity estimate: {fidelity:.1%}")
-            print(f"  (Ideal: 100% in |00⟩ and |11⟩, 0% in |01⟩ and |10⟩)")
+            print("  (Ideal: 100% in |00⟩ and |11⟩, 0% in |01⟩ and |10⟩)")
 
     # Compare to SV1 simulator
     print("\n" + "=" * 55)

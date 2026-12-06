@@ -19,7 +19,7 @@ pytestmark = [
 @pytest.fixture
 def qb():
     """Import and return qristal.core module."""
-    import qristal.core  # noqa: F811
+    import qristal.core
 
     return qristal.core
 

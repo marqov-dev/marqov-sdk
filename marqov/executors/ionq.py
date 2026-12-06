@@ -40,7 +40,7 @@ import os
 import threading
 import time
 from dataclasses import dataclass, replace
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, ClassVar
 from urllib.parse import quote
 
 from marqov.executors._counts import allocate_counts
@@ -145,7 +145,7 @@ class IonQExecutor(BaseExecutor):
     """
 
     # IonQ backend availability → standard DeviceStatus state.
-    _IONQ_STATUS_MAP = {
+    _IONQ_STATUS_MAP: ClassVar[dict[str, str]] = {
         "available": "online",
         "running": "online",
         "unavailable": "offline",
@@ -810,7 +810,7 @@ class IonQExecutor(BaseExecutor):
         try:
             await self._request("PUT", f"/jobs/{job_id}/status/cancel")
             return True
-        except Exception:
+        except Exception:  # noqa: BLE001 - cancel() reports failure as False
             return False
 
     async def get_status(self) -> DeviceStatus:
@@ -836,5 +836,5 @@ class IonQExecutor(BaseExecutor):
                 queue_depth=queue_depth,
                 queue_time_seconds=queue_time_seconds,
             )
-        except Exception:
+        except Exception:  # noqa: BLE001 - an unreadable status maps to maintenance
             return DeviceStatus(status="maintenance", queue_depth=None, queue_time_seconds=None)

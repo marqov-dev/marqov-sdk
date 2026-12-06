@@ -17,17 +17,17 @@ Cost: ~$0.275 per minute (more expensive than SV1/DM1)
 """
 
 import os
+
+# Add parent to path for harness import
+import sys
 from pathlib import Path
 
 from braket.aws import AwsDevice
 from braket.circuits import Circuit
 
-# Add parent to path for harness import
-import sys
 sys.path.insert(0, str(Path(__file__).parent))
 
-from harness import run_benchmark, save_results, print_summary
-
+from harness import print_summary, run_benchmark, save_results
 
 # Use marqov-dev profile
 os.environ.setdefault("AWS_PROFILE", "marqov-dev")
@@ -89,10 +89,10 @@ def run_bell_state_tn1() -> tuple[dict, float | None]:
 def main():
     print("Bell State Benchmark - TN1 Tensor Network Simulator")
     print("=" * 60)
-    print(f"Device: TN1 (Tensor Network Simulator)")
-    print(f"Shots: 1000")
-    print(f"Runs: 5")
-    print(f"Cost: ~$0.275/min (higher than SV1/DM1)")
+    print("Device: TN1 (Tensor Network Simulator)")
+    print("Shots: 1000")
+    print("Runs: 5")
+    print("Cost: ~$0.275/min (higher than SV1/DM1)")
     print()
 
     # Verify device access
@@ -130,7 +130,7 @@ def main():
         # Show measurement distribution from last run
         last_counts = successful[-1].result_data.get("counts", {})
         if last_counts:
-            print(f"\nMeasurement distribution (last run):")
+            print("\nMeasurement distribution (last run):")
             total = sum(last_counts.values())
             for state, count in sorted(last_counts.items()):
                 pct = count / total * 100
@@ -140,8 +140,8 @@ def main():
     print("\n" + "=" * 60)
     print("Simulator Comparison:")
     print("=" * 60)
-    print(f"SV1 (State Vector):     3.6s mean, 100% fidelity, $0.075/min")
-    print(f"DM1 (Density Matrix):   3.5s mean, 100% fidelity, $0.075/min")
+    print("SV1 (State Vector):     3.6s mean, 100% fidelity, $0.075/min")
+    print("DM1 (Density Matrix):   3.5s mean, 100% fidelity, $0.075/min")
     if successful:
         wall_times = [r.wall_time_seconds for r in successful]
         mean_time = sum(wall_times) / len(wall_times)

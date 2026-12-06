@@ -155,7 +155,7 @@ def _parse_retry_after(raw: str) -> int | None:
     if target is None or target.tzinfo is None:
         return None
 
-    delta = target - datetime.datetime.now(datetime.timezone.utc)
+    delta = target - datetime.datetime.now(datetime.UTC)
     return max(0, int(delta.total_seconds()))
 
 
@@ -547,7 +547,7 @@ class Transport:
         # --- Structured error body -----------------------------------------
         try:
             body = resp.json()
-        except Exception:
+        except Exception:  # noqa: BLE001 - an unreadable error body is treated as empty
             body = {}
 
         error_obj = body.get("error") if isinstance(body, dict) else None

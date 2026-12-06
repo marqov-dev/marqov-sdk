@@ -120,10 +120,12 @@ environment. A failed install or probe exits nonzero; it is never called a pass.
 (the `CI` run for `main` at `b289b8f`) contains downloadable
 `python313-<profile>` evidence artifacts; every push to `main` produces a
 fresh set. The 17 qualified Linux profiles now feed the required `CI Success`
-gate. Rigetti, pyQuil and `[all]` retain separate advisory jobs with visible
-failure evidence. If upstream compatibility changes, rerun the isolated checks,
-review the results, update this snapshot and promote newly qualified profiles
-into the required gate.
+gate. Rigetti, pyQuil and `[all]` have their own required jobs, which keep the
+failure evidence and pass only while each install fails on the known pyQuil
+restriction (`tools/check_python313_restriction.py`). A job fails when its
+install succeeds or fails for another reason. When an install succeeds, rerun the
+isolated checks, review the results, update this snapshot and move the profile
+into the qualified matrix.
 
 A platform runtime needs its own Python/SDK/vendor/image qualification. No
 managed image, deployed service or live provider job was changed or qualified

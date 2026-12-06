@@ -320,12 +320,14 @@ class TestBraketExecutor:
             s3_bucket="my-bucket",
         )
 
-        with patch("marqov.executors.braket.AwsDevice", return_value=mock_braket["device"]):
-            with patch("marqov.executors.braket.boto3.Session"):
-                with patch("marqov.executors.braket.AwsSession"):
-                    executor = BraketExecutor(config)
-                    circuit = bell_state()
-                    result = await executor.execute(circuit, shots=1000)
+        with (
+            patch("marqov.executors.braket.AwsDevice", return_value=mock_braket["device"]),
+            patch("marqov.executors.braket.boto3.Session"),
+            patch("marqov.executors.braket.AwsSession"),
+        ):
+            executor = BraketExecutor(config)
+            circuit = bell_state()
+            result = await executor.execute(circuit, shots=1000)
 
         assert isinstance(result, ExecutionResult)
         assert result.counts == {"00": 500, "11": 500}
@@ -342,12 +344,14 @@ class TestBraketExecutor:
             s3_prefix="test-prefix",
         )
 
-        with patch("marqov.executors.braket.AwsDevice", return_value=mock_braket["device"]):
-            with patch("marqov.executors.braket.boto3.Session"):
-                with patch("marqov.executors.braket.AwsSession"):
-                    executor = BraketExecutor(config)
-                    circuit = Circuit().h(0)
-                    await executor.execute(circuit, shots=100)
+        with (
+            patch("marqov.executors.braket.AwsDevice", return_value=mock_braket["device"]),
+            patch("marqov.executors.braket.boto3.Session"),
+            patch("marqov.executors.braket.AwsSession"),
+        ):
+            executor = BraketExecutor(config)
+            circuit = Circuit().h(0)
+            await executor.execute(circuit, shots=100)
 
         # Verify device.run was called with correct S3 destination
         mock_braket["device"].run.assert_called_once()
@@ -372,11 +376,13 @@ class TestBraketExecutor:
             s3_bucket="my-bucket",
         )
 
-        with patch("marqov.executors.braket.AwsDevice", return_value=mock_braket["device"]):
-            with patch("marqov.executors.braket.boto3.Session"):
-                with patch("marqov.executors.braket.AwsSession"):
-                    executor = BraketExecutor(config)
-                    assert await executor.is_device_available() is True
+        with (
+            patch("marqov.executors.braket.AwsDevice", return_value=mock_braket["device"]),
+            patch("marqov.executors.braket.boto3.Session"),
+            patch("marqov.executors.braket.AwsSession"),
+        ):
+            executor = BraketExecutor(config)
+            assert await executor.is_device_available() is True
 
     @pytest.mark.asyncio
     async def test_cancel_returns_true_on_success(self, mock_braket: dict) -> None:
@@ -389,10 +395,12 @@ class TestBraketExecutor:
         mock_session = MagicMock()
         mock_session.braket_client.cancel_quantum_task.return_value = {}
 
-        with patch("marqov.executors.braket.boto3.Session"):
-            with patch("marqov.executors.braket.AwsSession", return_value=mock_session):
-                executor = BraketExecutor(config)
-                result = await executor.cancel("arn:aws:braket:us-east-1:123:quantum-task/xyz")
+        with (
+            patch("marqov.executors.braket.boto3.Session"),
+            patch("marqov.executors.braket.AwsSession", return_value=mock_session),
+        ):
+            executor = BraketExecutor(config)
+            result = await executor.cancel("arn:aws:braket:us-east-1:123:quantum-task/xyz")
 
         assert result is True
 
@@ -407,10 +415,12 @@ class TestBraketExecutor:
         mock_session = MagicMock()
         mock_session.braket_client.cancel_quantum_task.side_effect = Exception("Task not found")
 
-        with patch("marqov.executors.braket.boto3.Session"):
-            with patch("marqov.executors.braket.AwsSession", return_value=mock_session):
-                executor = BraketExecutor(config)
-                result = await executor.cancel("invalid-arn")
+        with (
+            patch("marqov.executors.braket.boto3.Session"),
+            patch("marqov.executors.braket.AwsSession", return_value=mock_session),
+        ):
+            executor = BraketExecutor(config)
+            result = await executor.cancel("invalid-arn")
 
         assert result is False
 
@@ -431,13 +441,15 @@ class TestBraketExecutor:
         verbatim_wrapper = MagicMock()
         verbatim_wrapper.add_verbatim_box.return_value = MagicMock(name="wrapped_circuit")
 
-        with patch("marqov.executors.braket.AwsDevice", return_value=mock_braket["device"]):
-            with patch("marqov.executors.braket.boto3.Session"):
-                with patch("marqov.executors.braket.AwsSession"):
-                    with patch("marqov.executors.braket.BraketCircuit", return_value=verbatim_wrapper):
-                        executor = BraketExecutor(config)
-                        circuit = Circuit().rx(0.5, 0)
-                        await executor.execute(circuit, shots=100, verbatim=True)
+        with (
+            patch("marqov.executors.braket.AwsDevice", return_value=mock_braket["device"]),
+            patch("marqov.executors.braket.boto3.Session"),
+            patch("marqov.executors.braket.AwsSession"),
+            patch("marqov.executors.braket.BraketCircuit", return_value=verbatim_wrapper),
+        ):
+            executor = BraketExecutor(config)
+            circuit = Circuit().rx(0.5, 0)
+            await executor.execute(circuit, shots=100, verbatim=True)
 
         verbatim_wrapper.add_verbatim_box.assert_called_once()
         submitted = mock_braket["device"].run.call_args.args[0]
@@ -464,14 +476,18 @@ class TestBraketExecutor:
         mock_braket_circuit = MagicMock()
         mock_braket_circuit.instructions = [mock_instr]
 
-        with patch("marqov.executors.braket.AwsDevice", return_value=mock_braket["device"]):
-            with patch("marqov.executors.braket.boto3.Session"):
-                with patch("marqov.executors.braket.AwsSession"):
-                    executor = BraketExecutor(config)
-                    circuit = Circuit().h(0)
-                    with patch.object(circuit, "to_braket", return_value=mock_braket_circuit):
-                        with pytest.raises(ValueError, match="non-native gates"):
-                            await executor.execute(circuit, shots=100, verbatim=True)
+        with (
+            patch("marqov.executors.braket.AwsDevice", return_value=mock_braket["device"]),
+            patch("marqov.executors.braket.boto3.Session"),
+            patch("marqov.executors.braket.AwsSession"),
+        ):
+            executor = BraketExecutor(config)
+            circuit = Circuit().h(0)
+            with (
+                patch.object(circuit, "to_braket", return_value=mock_braket_circuit),
+                pytest.raises(ValueError, match="non-native gates"),
+            ):
+                await executor.execute(circuit, shots=100, verbatim=True)
 
     @pytest.mark.asyncio
     async def test_verbatim_mode_rejects_explicit_measure(self, mock_braket: dict) -> None:
@@ -499,14 +515,18 @@ class TestBraketExecutor:
         mock_braket_circuit = MagicMock()
         mock_braket_circuit.instructions = mock_instrs
 
-        with patch("marqov.executors.braket.AwsDevice", return_value=mock_braket["device"]):
-            with patch("marqov.executors.braket.boto3.Session"):
-                with patch("marqov.executors.braket.AwsSession"):
-                    executor = BraketExecutor(config)
-                    circuit = Circuit().rx(0.5, 0)
-                    with patch.object(circuit, "to_braket", return_value=mock_braket_circuit):
-                        with pytest.raises(ValueError, match="non-native gates") as exc:
-                            await executor.execute(circuit, shots=100, verbatim=True)
+        with (
+            patch("marqov.executors.braket.AwsDevice", return_value=mock_braket["device"]),
+            patch("marqov.executors.braket.boto3.Session"),
+            patch("marqov.executors.braket.AwsSession"),
+        ):
+            executor = BraketExecutor(config)
+            circuit = Circuit().rx(0.5, 0)
+            with (
+                patch.object(circuit, "to_braket", return_value=mock_braket_circuit),
+                pytest.raises(ValueError, match="non-native gates") as exc,
+            ):
+                await executor.execute(circuit, shots=100, verbatim=True)
         assert "Measure" in str(exc.value), (
             "the error should name Measure as the offending instruction"
         )
@@ -672,9 +692,8 @@ class TestQuantinuumExecutor:
 
         with patch.object(
             executor, "_get_backend", new_callable=AsyncMock, return_value=backend
-        ):
-            with patch.object(Circuit, "to_pytket", return_value=premeasured):
-                result = await executor.execute(circuit, shots=100)
+        ), patch.object(Circuit, "to_pytket", return_value=premeasured):
+            result = await executor.execute(circuit, shots=100)
 
         assert backend.submitted.n_bits == circuit.num_qubits
         # Exactly one measurement per qubit: a second measure_all() would add more.
@@ -695,10 +714,12 @@ class TestQuantinuumExecutor:
         )
         executor = QuantinuumExecutor(config)
 
-        with patch.object(executor, "_get_backend", new_callable=AsyncMock, return_value=MagicMock()):
-            with patch.object(executor, "_run_sync", return_value=(mock_result, "job-123")):
-                with patch.object(Circuit, "to_pytket", return_value=MagicMock()):
-                    result = await executor.execute(bell_state(), shots=1000)
+        with (
+            patch.object(executor, "_get_backend", new_callable=AsyncMock, return_value=MagicMock()),
+            patch.object(executor, "_run_sync", return_value=(mock_result, "job-123")),
+            patch.object(Circuit, "to_pytket", return_value=MagicMock()),
+        ):
+            result = await executor.execute(bell_state(), shots=1000)
 
         assert isinstance(result, ExecutionResult)
         assert result.counts == {"00": 512, "11": 488}
@@ -1273,7 +1294,7 @@ class TestCUNQAFactoryDispatch:
             "import sys; import marqov.executors.factory; "
             "sys.exit(1 if 'cunqa' in sys.modules else 0)"
         )
-        assert subprocess.run([sys.executable, "-c", code]).returncode == 0
+        assert subprocess.run([sys.executable, "-c", code], check=False).returncode == 0
 
 
 class TestCUNQAFactoryConfigValidation:
@@ -1350,7 +1371,7 @@ class TestCUNQAFactoryConfigValidation:
 
 def test_local_executor_config_is_exported_from_the_executors_package():
     """``LocalExecutorConfig`` is importable from ``marqov.executors`` like every other config."""
-    import marqov.executors as executors
+    from marqov import executors
     from marqov.executors.local import LocalExecutorConfig as defined
 
     assert executors.LocalExecutorConfig is defined

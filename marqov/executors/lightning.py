@@ -54,9 +54,9 @@ import sys
 import threading
 import time
 from dataclasses import dataclass
-from functools import lru_cache
+from functools import cache, lru_cache
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Literal
+from typing import TYPE_CHECKING, Any, ClassVar, Literal
 
 from marqov.executors.base import BaseExecutor, DeviceStatus, ExecutionResult
 
@@ -125,7 +125,7 @@ def probe_lightning_device(device: str) -> LightningAvailability:
         import pennylane as qml  # type: ignore[import-untyped]
 
         qml.device(device, wires=1)
-    except Exception as exc:  # any construction failure means "not here"
+    except Exception as exc:  # noqa: BLE001 - any construction failure means "not here"
         return LightningAvailability(device, False, f"{type(exc).__name__}: {exc}")
     return LightningAvailability(device, True)
 
@@ -244,7 +244,7 @@ def _sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
-@lru_cache(maxsize=None)
+@cache
 def _plugin_info(device: str) -> dict[str, Any]:
     """Installed-distribution facts for a device's plugin (cached per process)."""
     dist_name, module = _PLUGINS[device]
@@ -280,7 +280,7 @@ def _cpu_name() -> str:
         if sys.platform == "darwin":
             out = subprocess.run(
                 ["sysctl", "-n", "machdep.cpu.brand_string"],
-                capture_output=True, text=True, timeout=5,
+                capture_output=True, text=True, timeout=5, check=False,
             ).stdout.strip()
             if out:
                 return out
@@ -288,7 +288,7 @@ def _cpu_name() -> str:
             for line in Path("/proc/cpuinfo").read_text().splitlines():
                 if line.lower().startswith("model name"):
                     return line.split(":", 1)[1].strip()
-    except Exception:
+    except Exception:  # noqa: BLE001, S110 - the CPU name is optional detail
         pass
     return platform.processor()
 
@@ -322,7 +322,7 @@ def _backend_info(device: str) -> dict[str, Any]:
         info["scipy_openblas32"] = None
     try:
         ops = importlib.import_module(f"pennylane_lightning.{_PLUGINS[device][1]}")
-    except Exception:
+    except Exception:  # noqa: BLE001 - build details are optional
         return info
     if device == "lightning.kokkos":
         try:
@@ -335,17 +335,17 @@ def _backend_info(device: str) -> dict[str, Any]:
                 "version": version.group(1) if version else None,
                 "default_execution_space": space.group(1) if space else None,
             }
-        except Exception:
+        except Exception:  # noqa: BLE001, S110 - build details are optional
             pass
     if device in ("lightning.gpu", "lightning.tensor"):
         try:
             info[device.replace(".", "_")] = dict(ops.backend_info())
-        except Exception:
+        except Exception:  # noqa: BLE001, S110 - build details are optional
             pass
     for name in ("compile_info", "runtime_info"):
         try:
             info[name] = {str(k): v for k, v in dict(getattr(ops, name)()).items()}
-        except Exception:
+        except Exception:  # noqa: BLE001, S110 - build details are optional
             pass
     return info
 
@@ -372,7 +372,7 @@ class LightningExecutor(BaseExecutor):
     """
 
     # Per-process qualification results, keyed by (device name, precision).
-    _qualified: dict[tuple[Any, ...], dict[str, Any]] = {}
+    _qualified: ClassVar[dict[tuple[Any, ...], dict[str, Any]]] = {}
     _qualify_lock = threading.Lock()
 
     def __init__(self, config: LightningExecutorConfig | None = None) -> None:
@@ -663,7 +663,7 @@ class LightningExecutor(BaseExecutor):
                 try:
                     self._make_device(_import_pennylane(), [0], None)
                     return True
-                except Exception:
+                except Exception:  # noqa: BLE001 - any construction failure means not available
                     return False
 
             if await asyncio.to_thread(available):

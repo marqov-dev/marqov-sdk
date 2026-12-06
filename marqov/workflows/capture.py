@@ -6,9 +6,10 @@ Adapters choose their own artifact codecs, runtime isolation and policy checks.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import inspect
-from typing import Any, Callable, Mapping
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass
+from typing import Any
 
 from marqov.workflows.graph import TaskProxy, TransportGraph
 

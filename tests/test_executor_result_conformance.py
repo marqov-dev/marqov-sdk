@@ -22,7 +22,7 @@ palindromes and cannot detect a reversal.
 from __future__ import annotations
 
 import asyncio
-from typing import Any
+from typing import Any, ClassVar
 
 import pytest
 
@@ -189,8 +189,8 @@ class TestBraketShotConservation:
         third = 1.0 / 3.0
 
         class _FakeResult:
-            measurement_counts: dict[str, int] = {}
-            measurement_probabilities = {"00": third, "01": third, "10": third}
+            measurement_counts: ClassVar[dict[str, int]] = {}
+            measurement_probabilities: ClassVar[dict[str, float]] = {"00": third, "01": third, "10": third}
 
         class _FakeTask:
             id = "arn:aws:braket:us-east-1:000000000000:quantum-task/fake"
@@ -226,8 +226,8 @@ class TestBraketShotConservation:
         from marqov.executors.braket import BraketExecutor, BraketExecutorConfig
 
         class _FakeResult:
-            measurement_counts: dict[str, int] = {}
-            measurement_probabilities = {QUBIT0_EXCITED: 1.0}
+            measurement_counts: ClassVar[dict[str, int]] = {}
+            measurement_probabilities: ClassVar[dict[str, float]] = {QUBIT0_EXCITED: 1.0}
 
         class _FakeTask:
             id = "arn:aws:braket:us-east-1:000000000000:quantum-task/fake"

@@ -222,7 +222,7 @@ def _validate_n_qpus(n_qpus: object) -> None:
     # bool is an int subclass but never a valid vQPU count; NumPy integers are
     # accepted, as for shots elsewhere in the SDK.
     if isinstance(n_qpus, bool) or not isinstance(n_qpus, numbers.Integral):
-        raise ValueError(f"n_qpus must be an int, got {n_qpus!r}")
+        raise ValueError(f"n_qpus must be an int, got {n_qpus!r}")  # noqa: TRY004 - callers catch ValueError for any bad n_qpus
     if n_qpus < 1:
         raise ValueError(f"n_qpus must be >= 1, got {n_qpus}")
 
@@ -239,7 +239,7 @@ class CUNQAExecutor(BaseExecutor):
         self._config = config
         self._client = client if client is not None else _CunqaModuleClient()
 
-    async def execute(self, circuit: "Circuit", shots: int = 1000, **kwargs: Any) -> ExecutionResult:
+    async def execute(self, circuit: Circuit, shots: int = 1000, **kwargs: Any) -> ExecutionResult:
         reject_unsupported_options("CUNQAExecutor.execute()", kwargs)
         circuit = self._validate_circuit(circuit)
         cfg = self._config

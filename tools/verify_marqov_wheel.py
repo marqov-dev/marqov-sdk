@@ -2,7 +2,7 @@
 it depends on marqov-quantumflow. Reads the BUILT artifact's metadata (the exact
 thing PyPI validates), using `packaging`. Run with the wheel installed."""
 import importlib.metadata as md
-import sys
+
 from packaging.requirements import Requirement
 
 dist = md.distribution("marqov")

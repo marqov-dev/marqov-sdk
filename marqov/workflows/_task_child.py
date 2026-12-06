@@ -113,7 +113,7 @@ def main() -> int:
         args = [_deserialize_value(a) for a in args_raw]
         kwargs = {k: _deserialize_value(v) for k, v in kwargs_raw.items()}
 
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - reported to the parent through the error file
         return _write_error(f"Deserialization error: {type(e).__name__}: {e}")
 
     try:
@@ -121,7 +121,7 @@ def main() -> int:
             result = asyncio.run(func(*args, **kwargs))
         else:
             result = func(*args, **kwargs)
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - reported to the parent through the error file
         import traceback
         tb = traceback.format_exc()
         return _write_error(f"Task error: {type(e).__name__}: {e}\n{tb}")
@@ -132,7 +132,7 @@ def main() -> int:
         tmp_path = result_path.with_suffix(".tmp")
         tmp_path.write_text(json.dumps({"node_id": node_id, "result": serialized}))
         tmp_path.rename(result_path)
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - reported to the parent through the error file
         return _write_error(f"Serialization error: {type(e).__name__}: {e}")
 
     return 0

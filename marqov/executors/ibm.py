@@ -20,7 +20,6 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
-from importlib.metadata import version
 import io
 import json
 import math
@@ -30,6 +29,7 @@ import time
 import warnings
 from dataclasses import dataclass, field
 from functools import partial
+from importlib.metadata import version
 from typing import TYPE_CHECKING, Any
 
 from marqov.executors._blocking import BlockingCalls
@@ -472,7 +472,7 @@ class IBMExecutor(BaseExecutor):
             job = service.job(job_id)
             await loop.run_in_executor(None, job.cancel)
             return True
-        except Exception:
+        except Exception:  # noqa: BLE001 - cancel() reports failure as False
             return False
 
     async def get_status(self) -> DeviceStatus:
@@ -491,7 +491,7 @@ class IBMExecutor(BaseExecutor):
                 queue_depth=pending,
                 queue_time_seconds=queue_time,
             )
-        except Exception:
+        except Exception:  # noqa: BLE001 - an unreadable status maps to maintenance
             return DeviceStatus(status="maintenance", queue_depth=None, queue_time_seconds=None)
 
     async def get_backend_status(self) -> dict[str, Any]:

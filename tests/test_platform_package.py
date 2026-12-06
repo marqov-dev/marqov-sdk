@@ -19,31 +19,28 @@ import sys
 from collections.abc import Iterator
 from pathlib import Path
 
-import pytest
-
-
 # ---------------------------------------------------------------------------
 # 1. Import surface — all public names importable from marqov.platform
 # ---------------------------------------------------------------------------
-
 # Import each public name individually so that failures name the exact symbol.
-from marqov.platform import Backend
-from marqov.platform import Job
-from marqov.platform import JobStatus
-from marqov.platform import MarqovClient
-from marqov.platform import MarqovPlatformError
-from marqov.platform import PaidBackendNotSupportedYet
-from marqov.platform import PlatformInfo
-from marqov.platform import PlatformResult
-from marqov.platform import AuthenticationError
-from marqov.platform import PermissionTierError
-from marqov.platform import BackendUnavailable
-from marqov.platform import InvalidProgram
-from marqov.platform import JobFailed
-from marqov.platform import RateLimited
-from marqov.platform import TransportError
-from marqov.platform import is_terminal
-
+from marqov.platform import (
+    AuthenticationError,
+    Backend,
+    BackendUnavailable,
+    InvalidProgram,
+    Job,
+    JobFailed,
+    JobStatus,
+    MarqovClient,
+    MarqovPlatformError,
+    PaidBackendNotSupportedYet,
+    PermissionTierError,
+    PlatformInfo,
+    PlatformResult,
+    RateLimited,
+    TransportError,
+    is_terminal,
+)
 
 # The full set we expect to be public.
 _EXPECTED_PUBLIC_NAMES: frozenset[str] = frozenset(

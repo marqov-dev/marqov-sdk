@@ -241,7 +241,7 @@ def apply_spam_correction(
     # Convert back to dict, rounding to integers
     result: dict[str, int] = {}
     for i in range(dim):
-        count = int(round(corrected_vec[i]))
+        count = int(round(corrected_vec[i]))  # noqa: RUF046 - keeps an int if given a NumPy 1.x float
         if count > 0:
             bitstring = format(i, f"0{n_qubits}b")
             result[bitstring] = count

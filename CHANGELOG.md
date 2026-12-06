@@ -9,6 +9,13 @@ release.
 
 ### Changed
 
+- Every CI check is now required. Lint was advisory and had built up 632 ruff
+  findings and one mypy error; they are fixed, deliberate broad excepts carry a
+  reason, and the `dev` extra pins `ruff==0.17.6` and `mypy==2.4.1` so a new
+  release cannot add findings without a PR. The Python 3.13 pyquil, rigetti
+  and all jobs pass while their installs fail only on the known pyQuil
+  restriction, and fail when an install succeeds or fails for another reason.
+  The package's runtime dependencies do not change.
 - The lockfile (`uv.lock`, dev and CI only) upgrades oauthlib to 4.0.1 and
   setuptools to 84.2.1, past their advisories. setuptools was held at 81.0.0
   by an exact pin in Amazon Braket's schemas and default simulator, so the

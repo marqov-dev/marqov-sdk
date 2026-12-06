@@ -33,11 +33,10 @@ async def test_timeout_interrupt_warns_with_job_id_when_cancel_succeeds(caplog):
 
     caplog.set_level(logging.WARNING, logger="marqov.executors._blocking")
     try:
-        with BlockingCalls() as calls:
-            with pytest.raises(TimeoutError):
-                await calls.wait(
-                    blocked_result(release), cancel, job_id="job-ok", timeout=0.02
-                )
+        with BlockingCalls() as calls, pytest.raises(TimeoutError):
+            await calls.wait(
+                blocked_result(release), cancel, job_id="job-ok", timeout=0.02
+            )
     finally:
         release.set()
     assert warnings(caplog) == [f"Remote task 'job-ok' {INTERRUPTED}"]

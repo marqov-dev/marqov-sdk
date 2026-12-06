@@ -25,11 +25,11 @@ from __future__ import annotations
 
 import base64
 import weakref
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from functools import wraps
-from typing import TYPE_CHECKING, Any, Callable, TypeVar, overload
+from typing import TYPE_CHECKING, Any, TypeVar, overload
 
 import cloudpickle
 
@@ -480,7 +480,7 @@ def _recorded_inputs(node: TaskNode, snapshot: ArgumentSnapshot) -> tuple[list[A
 
 
 @overload
-def task(func: F) -> F: ...
+def task[F: Callable[..., Any]](func: F) -> F: ...
 
 
 @overload
@@ -493,7 +493,7 @@ def task(
 ) -> Callable[[F], F]: ...
 
 
-def task(
+def task[F: Callable[..., Any]](
     func: F | None = None,
     *,
     name: str | None = None,
@@ -916,7 +916,7 @@ class WorkflowDispatch:
 
 
 @overload
-def workflow(func: F) -> Callable[..., WorkflowDispatch]: ...
+def workflow[F: Callable[..., Any]](func: F) -> Callable[..., WorkflowDispatch]: ...
 
 
 @overload
@@ -926,7 +926,7 @@ def workflow(
 ) -> Callable[[F], Callable[..., WorkflowDispatch]]: ...
 
 
-def workflow(
+def workflow[F: Callable[..., Any]](
     func: F | None = None,
     *,
     name: str | None = None,

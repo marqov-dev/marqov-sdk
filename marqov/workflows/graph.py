@@ -55,7 +55,7 @@ def _temporal_seconds(value: Any) -> float:
     """Return a timeout as JSON-ready float seconds Temporal can represent."""
     message = f"timeout must be finite, above zero and under 10000 years, got {value!r}"
     if isinstance(value, bool) or not isinstance(value, numbers.Real):
-        raise ValueError(message)
+        raise ValueError(message)  # noqa: TRY004 - callers catch ValueError for any bad timeout
     try:
         seconds = float(value)
     except OverflowError:

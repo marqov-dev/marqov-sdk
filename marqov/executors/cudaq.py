@@ -340,10 +340,13 @@ class CudaqExecutor(BaseExecutor):
             return "iqm"
 
         # GPU targets: optionally fall back to CPU when no GPU is present.
-        if target.startswith("nvidia") and self.config.gpu_fallback_to_cpu:
-            if cudaq.num_available_gpus() == 0:
-                cudaq.set_target("qpp-cpu")
-                return "qpp-cpu"
+        if (
+            target.startswith("nvidia")
+            and self.config.gpu_fallback_to_cpu
+            and cudaq.num_available_gpus() == 0
+        ):
+            cudaq.set_target("qpp-cpu")
+            return "qpp-cpu"
 
         cudaq.set_target(target, **self.config.target_options)
         return target
