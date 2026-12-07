@@ -92,6 +92,14 @@ class TestLocalExecutor:
             assert 400 < count < 600
 
     @pytest.mark.asyncio
+    async def test_execute_empty_circuit_counts_have_no_bits(self) -> None:
+        """A zero-qubit circuit has one outcome, the empty bitstring."""
+        executor = LocalExecutor(LocalExecutorConfig(seed=42))
+        result = await executor.execute(Circuit(), shots=10)
+
+        assert result.counts == {"": 10}
+
+    @pytest.mark.asyncio
     async def test_execute_reproducible_with_seed(self) -> None:
         """Same seed produces same results."""
         circuit = bell_state()
