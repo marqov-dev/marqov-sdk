@@ -160,7 +160,8 @@ class LocalExecutor(BaseExecutor):
         # Convert to bitstrings and count
         counts: dict[str, int] = {}
         for outcome in outcomes:
-            bitstring = format(outcome, f"0{num_qubits}b")
+            # format(0, "00b") is "0", so a zero-qubit state needs the empty key
+            bitstring = format(outcome, f"0{num_qubits}b") if num_qubits else ""
             counts[bitstring] = counts.get(bitstring, 0) + 1
 
         return counts
