@@ -67,6 +67,11 @@ release.
 
 ### Documentation
 
+- New [Installing Marqov](docs/installation.md) page: every optional extra,
+  what it adds, whether `[all]` includes it, its platform or Python limits, and
+  the four providers installed separately, with the reason for each.
+  `tests/test_installation_doc.py` keeps the table in step with
+  `pyproject.toml`.
 - **Changing an object after passing it to a task.** The README, the workflow
   capture guide and the native workflows guide say what a task receives when
   a mutable object, including one inside a list or dict, is changed after
