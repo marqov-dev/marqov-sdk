@@ -1,5 +1,6 @@
 """Tests for marqov.simulation module."""
 
+from typing import ClassVar
 from unittest.mock import MagicMock, patch
 
 import numpy as np
@@ -8,6 +9,7 @@ import pytest
 from marqov.circuits import Circuit, bell_state
 from marqov.executors.base import ExecutionResult
 from marqov.executors.factory import ExecutorFactory
+from marqov.executors.quantinuum import QuantinuumExecutor
 from marqov.simulation.backends import SIMULATION_BACKENDS
 from marqov.simulation.circuit_converter import convert_counts, count_qubits, ensure_measurements
 from marqov.simulation.config import SimulationConfig
@@ -16,7 +18,6 @@ from marqov.simulation.executor import (
     _import_qristal_core,
     _validate_qubit_limit,
 )
-from marqov.executors.quantinuum import QuantinuumExecutor
 
 
 class TestCountQubits:
@@ -101,7 +102,7 @@ class TestConvertCounts:
 
     def test_list_keys(self) -> None:
         """Handles list keys (not just tuple) as bool sequences."""
-        mock_results = {tuple([False, True]): 100}
+        mock_results = {(False, True): 100}
         counts = convert_counts(mock_results)
         assert counts == {"01": 100}
 
@@ -318,16 +319,20 @@ class TestSimulationExecutor:
         circuit = Circuit()
         for qubit in range(29):
             circuit.h(qubit)
-        with patch("marqov.simulation.executor._import_qristal_core") as import_core:
-            with pytest.raises(ValueError, match="supports up to 28 qubits"):
-                await executor.execute(circuit, shots=7)
+        with (
+            patch("marqov.simulation.executor._import_qristal_core") as import_core,
+            pytest.raises(ValueError, match="supports up to 28 qubits"),
+        ):
+            await executor.execute(circuit, shots=7)
         import_core.assert_not_called()
 
     @pytest.mark.parametrize("target", ["example_hardware_device", "cudaq:unknown"])
     def test_unknown_local_targets_rejected_before_session(self, target) -> None:
-        with patch("marqov.simulation.executor._import_qristal_core") as import_core:
-            with pytest.raises(ValueError, match="Unsupported local simulator or hardware ID"):
-                SimulationExecutor(SimulationConfig(backend_id=target, backend_type="statevector"))
+        with (
+            patch("marqov.simulation.executor._import_qristal_core") as import_core,
+            pytest.raises(ValueError, match="Unsupported local simulator or hardware ID"),
+        ):
+            SimulationExecutor(SimulationConfig(backend_id=target, backend_type="statevector"))
         import_core.assert_not_called()
 
     @pytest.mark.asyncio
@@ -384,9 +389,11 @@ class TestSimulationExecutor:
         circuit = MagicMock(spec=Circuit)
         circuit.to_openqasm.return_value = 'OPENQASM 2.0;\nqreg q[30];\n'
 
-        with patch.object(executor, '_validate_circuit', return_value=circuit):
-            with pytest.raises(ValueError, match="supports up to 28 qubits"):
-                await executor.execute(circuit, shots=100)
+        with (
+            patch.object(executor, '_validate_circuit', return_value=circuit),
+            pytest.raises(ValueError, match="supports up to 28 qubits"),
+        ):
+            await executor.execute(circuit, shots=100)
 
     @pytest.mark.asyncio
     async def test_execute_passes_tensor_network_params(self) -> None:
@@ -445,10 +452,12 @@ class TestSimulationExecutor:
         circuit = MagicMock(spec=Circuit)
         circuit.to_openqasm.return_value = 'OPENQASM 2.0;\ninclude "qelib1.inc";\nqreg q[1];\n'
 
-        with patch.dict("sys.modules", {"qristal": MagicMock(), "qristal.core": mock_qristal}):
-            with patch.object(SimulationExecutor, '_validate_circuit', return_value=circuit):
-                executor = SimulationExecutor(config)
-                result = await executor.execute(circuit, shots=1000)
+        with (
+            patch.dict("sys.modules", {"qristal": MagicMock(), "qristal.core": mock_qristal}),
+            patch.object(SimulationExecutor, '_validate_circuit', return_value=circuit),
+        ):
+            executor = SimulationExecutor(config)
+            result = await executor.execute(circuit, shots=1000)
 
         assert isinstance(result, ExecutionResult)
         assert result.counts == {"0": 1000}
@@ -510,7 +519,7 @@ async def test_current_session_flat_map_without_init():
     from types import SimpleNamespace
 
     class Session:
-        results = {(True, False): 32}
+        results: ClassVar[dict[tuple[bool, ...], int]] = {(True, False): 32}
         def run(self):
             pass
 
@@ -561,7 +570,7 @@ class TestQBRemote:
     @pytest.mark.asyncio
     async def test_uncertain_post_never_replays(self, monkeypatch):
         from marqov.circuits import Circuit
-        from marqov.executors.qb_remote import QBRemoteExecutor, QBRemoteExecutionError
+        from marqov.executors.qb_remote import QBRemoteExecutionError, QBRemoteExecutor
         e = QBRemoteExecutor(self.config())
         calls = []
         def fail(*args):
@@ -593,6 +602,7 @@ class TestQBRemote:
     async def test_cancel_during_post_keeps_answered_job_identity(self, monkeypatch):
         import asyncio
         import time
+
         from marqov.executors.qb_remote import QBRemoteExecutor
         e = QBRemoteExecutor(self.config())
         task, calls = await self._cancel_during_post(e, monkeypatch, lambda: time.sleep(0.2))
@@ -607,6 +617,7 @@ class TestQBRemote:
         import asyncio
         import logging
         import threading
+
         from marqov.executors.qb_remote import QBRemoteExecutor
         monkeypatch.setattr("marqov.executors._blocking._CANCEL_WAIT_SECONDS", 0.05)
         e = QBRemoteExecutor(self.config())
@@ -632,6 +643,7 @@ class TestQBRemote:
     async def test_wait_for_timeout_during_unanswered_post_surfaces_timeout(self, monkeypatch):
         import asyncio
         import threading
+
         from marqov.executors.qb_remote import QBRemoteExecutor
         monkeypatch.setattr("marqov.executors._blocking._CANCEL_WAIT_SECONDS", 0.05)
         e = QBRemoteExecutor(self.config())
@@ -650,7 +662,7 @@ class TestQBRemote:
     @pytest.mark.parametrize("data", [[], [[True]], [[2]], [[0, 1]], "bad"])
     async def test_invalid_results_keep_known_identity(self, monkeypatch, data):
         from marqov.circuits import Circuit
-        from marqov.executors.qb_remote import QBRemoteExecutor, QBRemoteExecutionError
+        from marqov.executors.qb_remote import QBRemoteExecutionError, QBRemoteExecutor
         e = QBRemoteExecutor(self.config())
         monkeypatch.setattr(e, "_request", lambda method, *args: {"id": 7} if method == "POST" else {"data": data})
         with pytest.raises(QBRemoteExecutionError) as error:
@@ -676,8 +688,9 @@ class TestQBRemote:
             ExecutorFactory.create_executor("qb-fixture", {**config, "access_path": "unknown"})
 
     def test_http_no_retry_redirect_and_verified_tls(self, monkeypatch):
-        from marqov.executors.qb_remote import QBRemoteExecutor
         import time
+
+        from marqov.executors.qb_remote import QBRemoteExecutor
         calls = []
         class Response:
             status_code = 401
@@ -705,6 +718,7 @@ class TestQBRemote:
     def test_blocking_headers_cannot_exceed_caller_deadline(self, monkeypatch):
         import threading
         import time
+
         from marqov.executors.qb_remote import QBRemoteExecutor
         e = QBRemoteExecutor(self.config())
         release = threading.Event()

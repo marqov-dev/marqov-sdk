@@ -6,7 +6,6 @@ from typing import Any
 
 import numpy as np
 
-
 PROTOCOL = "marqov.braket-measurement-provenance/v1"
 
 
@@ -107,7 +106,7 @@ def measurement_provenance(
             evidence["raw_shot_eligible"] = True
             evidence["ineligibility_reason"] = None
         return evidence
-    except Exception:
+    except Exception:  # noqa: BLE001 - bad optional evidence must not discard a completed result
         # Missing/malformed optional evidence must not discard a completed result.
         evidence["raw_shot_eligible"] = False
         evidence["ineligibility_reason"] = "invalid_evidence"

@@ -84,7 +84,7 @@ class BlockingCalls:
                 raise
             try:
                 await asyncio.wait_for(asyncio.shield(post), _CANCEL_WAIT_SECONDS)
-            except (Exception, asyncio.CancelledError):  # noqa: BLE001 - reply still unknown
+            except (Exception, asyncio.CancelledError):  # noqa: BLE001, S110 - reply still unknown
                 pass
             with lock:
                 state["abandoned"] = True

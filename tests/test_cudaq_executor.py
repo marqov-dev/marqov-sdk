@@ -9,14 +9,13 @@ from __future__ import annotations
 
 import hashlib
 import json
-from typing import Any
+from typing import Any, ClassVar
 
 import pytest
 
 from marqov.circuits import Circuit, bell_state, ghz_state
 from marqov.executors import CudaqExecutor, CudaqExecutorConfig, ExecutorFactory
 from marqov.executors import cudaq as cudaq_module
-
 
 # --------------------------------------------------------------------------- #
 # Test doubles
@@ -129,11 +128,11 @@ class TestBuildKernel:
     def test_unsupported_gate_raises(self) -> None:
         class FakeInstr:
             name = "toffoli"
-            params: list[float] = []
+            params: ClassVar[list[float]] = []
 
         class FakeQiskitCircuit:
             num_qubits = 3
-            data = [type("I", (), {"operation": FakeInstr(), "qubits": []})()]
+            data: ClassVar[list[Any]] = [type("I", (), {"operation": FakeInstr(), "qubits": []})()]
 
             def find_bit(self, q: Any) -> Any:  # pragma: no cover - not reached
                 raise AssertionError

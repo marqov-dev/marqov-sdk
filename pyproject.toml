@@ -50,8 +50,10 @@ dev = [
     "pytest>=8.0.0",
     "pyyaml>=6.0.0",  # release-workflow dependency regression check
     "pytest-asyncio>=0.23.0",
-    "ruff>=0.1.0",
-    "mypy>=1.8.0",
+    # Exact: the required Lint check runs these, and a new release can add
+    # findings on its own. Bump them in a PR that fixes what the new one finds.
+    "ruff==0.17.6",
+    "mypy==2.4.1",
     # Test-only: exercises marqov.qutip.record's mesolve/mcsolve integration
     # tests (tests/qutip/test_record.py). Also available through the qutip extra;
     # record.py duck-types the qutip Result and never imports qutip itself.
@@ -218,6 +220,7 @@ module = [
     "cloudpickle",
     "cunqa.*",
     "pennylane",
+    "qcs_sdk.*",
     "qilisdk.*",
     "qiskit.*",
     "qiskit_alice_bob_provider",

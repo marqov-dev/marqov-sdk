@@ -70,18 +70,17 @@ async def test_job_workflow_never_supplies_provider_env():
         calls.append(values)
         return json.dumps({"node_id": values[0], "result": 1})
 
-    async with await WorkflowEnvironment.start_time_skipping() as env:
-        async with Worker(
-            env.client,
-            task_queue="marqov-workflows",
-            workflows=[JobWorkflow],
-            activities=[prepare_node_inputs, recording_activity],
-            workflow_runner=UnsandboxedWorkflowRunner(),
-        ):
-            assert await provider_workflow().run(env.client) == 1
+    async with await WorkflowEnvironment.start_time_skipping() as env, Worker(
+        env.client,
+        task_queue="marqov-workflows",
+        workflows=[JobWorkflow],
+        activities=[prepare_node_inputs, recording_activity],
+        workflow_runner=UnsandboxedWorkflowRunner(),
+    ):
+        assert await provider_workflow().run(env.client) == 1
 
     assert len(calls) == 1
-    node_id, func_ref, args_json, kwargs_json = calls[0]
+    _node_id, func_ref, args_json, kwargs_json = calls[0]
     assert isinstance(func_ref, str)
     assert json.loads(args_json) == [1]
     assert json.loads(kwargs_json) == {}

@@ -4,7 +4,6 @@ import asyncio
 import inspect
 
 from marqov import task, workflow
-from marqov.workflows import TransportGraph, TaskProxy
 
 # Decoration-time serialization is covered by tests/test_task_serialization.py.
 # Graph-build regressions here must fail normally rather than be masked.

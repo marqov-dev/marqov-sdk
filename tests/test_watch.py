@@ -11,7 +11,7 @@ import io
 import json
 import subprocess
 import sys
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from click.testing import CliRunner
@@ -21,7 +21,7 @@ from marqov.platform import JobSummary, Project
 from marqov.platform import watch as watch_mod
 from marqov.platform.errors import AuthenticationError, RateLimited, TransportError
 
-NOW = datetime(2026, 10, 26, 12, 0, 0, tzinfo=timezone.utc)
+NOW = datetime(2026, 10, 26, 12, 0, 0, tzinfo=UTC)
 PROJECT = Project(id="11111111-1111-4111-8111-111111111111", name="Bell study",
                   description="", created_at=None, updated_at=None)
 OTHER = Project(id="44444444-4444-4444-8444-444444444444", name="QAOA sweep",

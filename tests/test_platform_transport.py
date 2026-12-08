@@ -9,20 +9,18 @@ follow the envelope ``{ error: { code, message, status } }``.
 from __future__ import annotations
 
 import http.server
-import os
 import threading
-from unittest.mock import MagicMock, patch, call
+from http.client import RemoteDisconnected
+from unittest.mock import MagicMock, call, patch
 
 import pytest
 import requests
 import requests.exceptions
 
-from http.client import RemoteDisconnected
-
 from marqov.platform._transport import (
-    Transport,
     _DEFAULT_BASE_URL,
     _MAX_RETRIES,
+    Transport,
 )
 from marqov.platform.errors import (
     AuthenticationError,
@@ -34,7 +32,6 @@ from marqov.platform.errors import (
     RateLimited,
     TransportError,
 )
-
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -75,10 +72,8 @@ class TestAuthentication:
         transport = Transport(api_key="marqey_test_abc123", base_url="http://test")
         mock_resp = _mock_response(200, {"job_id": "j1"})
 
-        with patch.object(transport._session, "request", return_value=mock_resp) as mock_req:
+        with patch.object(transport._session, "request", return_value=mock_resp):
             transport.request("POST", "/api/jobs/submit", json={"x": 1})
-            _, kwargs = mock_req.call_args
-            sent_headers = kwargs.get("headers", {})
             # The session-level auth header is not repeated in extra_headers,
             # but the session itself has it. Verify via session.headers.
         assert transport._session.headers["Authorization"] == "Bearer marqey_test_abc123"
@@ -145,9 +140,11 @@ class TestErrorMapping:
         transport = Transport(api_key="marqey_test_x", base_url="http://test")
         mock_resp = _mock_response(401, body)
 
-        with patch.object(transport._session, "request", return_value=mock_resp):
-            with pytest.raises(AuthenticationError) as exc_info:
-                transport.request("GET", "/api/jobs/123/status")
+        with (
+            patch.object(transport._session, "request", return_value=mock_resp),
+            pytest.raises(AuthenticationError) as exc_info,
+        ):
+            transport.request("GET", "/api/jobs/123/status")
         assert exc_info.value.status == 401
 
     def test_403_permission_denied_raises_permission_tier_error(self):
@@ -165,9 +162,11 @@ class TestErrorMapping:
         transport = Transport(api_key="marqey_test_x", base_url="http://test")
         mock_resp = _mock_response(403, body)
 
-        with patch.object(transport._session, "request", return_value=mock_resp):
-            with pytest.raises(PermissionTierError) as exc_info:
-                transport.request("POST", "/api/jobs/submit", json={})
+        with (
+            patch.object(transport._session, "request", return_value=mock_resp),
+            pytest.raises(PermissionTierError) as exc_info,
+        ):
+            transport.request("POST", "/api/jobs/submit", json={})
         assert exc_info.value.status == 403
         assert exc_info.value.code == "permission_denied"
 
@@ -187,9 +186,11 @@ class TestErrorMapping:
         transport = Transport(api_key="marqey_test_x", base_url="http://test")
         mock_resp = _mock_response(422, body)
 
-        with patch.object(transport._session, "request", return_value=mock_resp):
-            with pytest.raises(PaidBackendNotSupportedYet) as exc_info:
-                transport.request("POST", "/api/jobs/submit", json={})
+        with (
+            patch.object(transport._session, "request", return_value=mock_resp),
+            pytest.raises(PaidBackendNotSupportedYet) as exc_info,
+        ):
+            transport.request("POST", "/api/jobs/submit", json={})
         assert exc_info.value.code == "analysis_required"
         assert exc_info.value.status == 422
 
@@ -218,9 +219,11 @@ class TestErrorMapping:
         # the generic "unknown code → base class" mapping.
         mock_resp = _mock_response(422, body)
 
-        with patch.object(transport._session, "request", return_value=mock_resp):
-            with pytest.raises(MarqovPlatformError) as exc_info:
-                transport.request("POST", "/api/jobs/submit", json={})
+        with (
+            patch.object(transport._session, "request", return_value=mock_resp),
+            pytest.raises(MarqovPlatformError) as exc_info,
+        ):
+            transport.request("POST", "/api/jobs/submit", json={})
 
         exc = exc_info.value
         # Must be base class, NOT TransportError
@@ -247,9 +250,11 @@ class TestErrorMapping:
         transport = Transport(api_key="marqey_test_x", base_url="http://test")
         mock_resp = _mock_response(429, body, headers={"Retry-After": "30"})
 
-        with patch.object(transport._session, "request", return_value=mock_resp):
-            with pytest.raises(RateLimited) as exc_info:
-                transport.request("POST", "/api/jobs/submit", json={})
+        with (
+            patch.object(transport._session, "request", return_value=mock_resp),
+            pytest.raises(RateLimited) as exc_info,
+        ):
+            transport.request("POST", "/api/jobs/submit", json={})
         assert exc_info.value.status == 429
 
     def test_backend_unknown_raises_backend_unavailable(self):
@@ -269,9 +274,11 @@ class TestErrorMapping:
         transport = Transport(api_key="marqey_test_x", base_url="http://test")
         mock_resp = _mock_response(422, body)
 
-        with patch.object(transport._session, "request", return_value=mock_resp):
-            with pytest.raises(BackendUnavailable) as exc_info:
-                transport.request("POST", "/api/jobs/submit", json={})
+        with (
+            patch.object(transport._session, "request", return_value=mock_resp),
+            pytest.raises(BackendUnavailable) as exc_info,
+        ):
+            transport.request("POST", "/api/jobs/submit", json={})
 
         exc = exc_info.value
         assert exc.code == "backend_unknown"
@@ -295,9 +302,11 @@ class TestErrorMapping:
         transport = Transport(api_key="marqey_test_x", base_url="http://test")
         mock_resp = _mock_response(422, body)
 
-        with patch.object(transport._session, "request", return_value=mock_resp):
-            with pytest.raises(BackendUnavailable) as exc_info:
-                transport.request("POST", "/api/jobs/submit", json={})
+        with (
+            patch.object(transport._session, "request", return_value=mock_resp),
+            pytest.raises(BackendUnavailable) as exc_info,
+        ):
+            transport.request("POST", "/api/jobs/submit", json={})
 
         exc = exc_info.value
         assert exc.code == "backend_retired"
@@ -321,9 +330,11 @@ class TestErrorMapping:
         transport = Transport(api_key="marqey_test_x", base_url="http://test")
         mock_resp = _mock_response(400, body)
 
-        with patch.object(transport._session, "request", return_value=mock_resp):
-            with pytest.raises(InvalidProgram) as exc_info:
-                transport.request("POST", "/api/jobs/submit", json={})
+        with (
+            patch.object(transport._session, "request", return_value=mock_resp),
+            pytest.raises(InvalidProgram) as exc_info,
+        ):
+            transport.request("POST", "/api/jobs/submit", json={})
 
         exc = exc_info.value
         assert exc.code == "validation_error"
@@ -347,9 +358,11 @@ class TestErrorMapping:
         transport = Transport(api_key="marqey_test_x", base_url="http://test")
         mock_resp = _mock_response(422, body)
 
-        with patch.object(transport._session, "request", return_value=mock_resp):
-            with pytest.raises(InvalidProgram) as exc_info:
-                transport.request("POST", "/api/jobs/submit", json={})
+        with (
+            patch.object(transport._session, "request", return_value=mock_resp),
+            pytest.raises(InvalidProgram) as exc_info,
+        ):
+            transport.request("POST", "/api/jobs/submit", json={})
 
         exc = exc_info.value
         assert exc.code == "validation_error"
@@ -377,9 +390,11 @@ class TestErrorMapping:
         transport = Transport(api_key="marqey_test_x", base_url="http://test")
         mock_resp = _mock_response(429, body, headers={"Retry-After": "60"})
 
-        with patch.object(transport._session, "request", return_value=mock_resp):
-            with pytest.raises(RateLimited) as exc_info:
-                transport.request("GET", "/api/jobs/abc/status")
+        with (
+            patch.object(transport._session, "request", return_value=mock_resp),
+            pytest.raises(RateLimited) as exc_info,
+        ):
+            transport.request("GET", "/api/jobs/abc/status")
         assert exc_info.value.status == 429
 
 
@@ -445,14 +460,16 @@ class TestRetryPolicy:
             call_count += 1
             raise requests.exceptions.Timeout("timed out")
 
-        with patch.object(transport._session, "request", side_effect=side_effect):
-            with pytest.raises(TransportError):
-                transport.request(
-                    "POST",
-                    "/api/jobs/submit",
-                    json={"backend": "sv1"},
-                    idempotent_write=True,
-                )
+        with (
+            patch.object(transport._session, "request", side_effect=side_effect),
+            pytest.raises(TransportError),
+        ):
+            transport.request(
+                "POST",
+                "/api/jobs/submit",
+                json={"backend": "sv1"},
+                idempotent_write=True,
+            )
 
         # Must NOT have retried
         assert call_count == 1, f"Expected 1 attempt, got {call_count}"
@@ -508,15 +525,13 @@ class TestRetryPolicy:
             transport._session,
             "request",
             side_effect=_connect_phase_connection_error(),
-        ):
-            with patch("marqov.platform._transport.time.sleep"):
-                with pytest.raises(TransportError):
-                    transport.request(
-                        "POST",
-                        "/api/jobs/submit",
-                        json={},
-                        idempotent_write=True,
-                    )
+        ), patch("marqov.platform._transport.time.sleep"), pytest.raises(TransportError):
+            transport.request(
+                "POST",
+                "/api/jobs/submit",
+                json={},
+                idempotent_write=True,
+            )
 
     def test_get_all_retries_exhausted_raises_transport_error(self):
         """All GET retries exhausted → TransportError."""
@@ -526,9 +541,8 @@ class TestRetryPolicy:
             transport._session,
             "request",
             side_effect=requests.exceptions.Timeout("always times out"),
-        ):
-            with pytest.raises(TransportError):
-                transport.request("GET", "/api/jobs/j3/status")
+        ), pytest.raises(TransportError):
+            transport.request("GET", "/api/jobs/j3/status")
 
 
 # ---------------------------------------------------------------------------
@@ -757,9 +771,11 @@ class TestRateLimitedBodyShapes:
         transport = Transport(api_key="marqey_test_x", base_url="http://test")
         mock_resp = _mock_response(429, body, headers={"Retry-After": "30"})
 
-        with patch.object(transport._session, "request", return_value=mock_resp):
-            with pytest.raises(RateLimited) as exc_info:
-                transport.request("GET", "/api/jobs/abc/status")
+        with (
+            patch.object(transport._session, "request", return_value=mock_resp),
+            pytest.raises(RateLimited) as exc_info,
+        ):
+            transport.request("GET", "/api/jobs/abc/status")
 
         exc = exc_info.value
         assert exc.status == 429
@@ -773,9 +789,11 @@ class TestRateLimitedBodyShapes:
         transport = Transport(api_key="marqey_test_x", base_url="http://test")
         mock_resp = _mock_response(429, body, headers={"Retry-After": "60"})
 
-        with patch.object(transport._session, "request", return_value=mock_resp):
-            with pytest.raises(RateLimited) as exc_info:
-                transport.request("GET", "/api/jobs/abc/status")
+        with (
+            patch.object(transport._session, "request", return_value=mock_resp),
+            pytest.raises(RateLimited) as exc_info,
+        ):
+            transport.request("GET", "/api/jobs/abc/status")
 
         assert exc_info.value.retry_after == 60
 
@@ -785,9 +803,11 @@ class TestRateLimitedBodyShapes:
         transport = Transport(api_key="marqey_test_x", base_url="http://test")
         mock_resp = _mock_response(429, body, headers={})
 
-        with patch.object(transport._session, "request", return_value=mock_resp):
-            with pytest.raises(RateLimited) as exc_info:
-                transport.request("POST", "/api/jobs/submit", json={})
+        with (
+            patch.object(transport._session, "request", return_value=mock_resp),
+            pytest.raises(RateLimited) as exc_info,
+        ):
+            transport.request("POST", "/api/jobs/submit", json={})
 
         assert exc_info.value.retry_after is None
 
@@ -799,9 +819,11 @@ class TestRateLimitedBodyShapes:
         transport = Transport(api_key="marqey_test_x", base_url="http://test")
         mock_resp = _mock_response(429, body, headers={"Retry-After": "not-a-valid-value"})
 
-        with patch.object(transport._session, "request", return_value=mock_resp):
-            with pytest.raises(RateLimited) as exc_info:
-                transport.request("GET", "/api/jobs/abc/status")
+        with (
+            patch.object(transport._session, "request", return_value=mock_resp),
+            pytest.raises(RateLimited) as exc_info,
+        ):
+            transport.request("GET", "/api/jobs/abc/status")
 
         assert exc_info.value.retry_after is None
 
@@ -814,16 +836,18 @@ class TestRateLimitedBodyShapes:
         import datetime
         from email.utils import format_datetime
 
-        future = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(seconds=120)
+        future = datetime.datetime.now(datetime.UTC) + datetime.timedelta(seconds=120)
         http_date = format_datetime(future, usegmt=True)
 
         body = {"error": "Too many requests"}
         transport = Transport(api_key="marqey_test_x", base_url="http://test")
         mock_resp = _mock_response(429, body, headers={"Retry-After": http_date})
 
-        with patch.object(transport._session, "request", return_value=mock_resp):
-            with pytest.raises(RateLimited) as exc_info:
-                transport.request("GET", "/api/jobs/abc/status")
+        with (
+            patch.object(transport._session, "request", return_value=mock_resp),
+            pytest.raises(RateLimited) as exc_info,
+        ):
+            transport.request("GET", "/api/jobs/abc/status")
 
         retry_after = exc_info.value.retry_after
         assert retry_after is not None
@@ -841,9 +865,11 @@ class TestRateLimitedBodyShapes:
             429, body, headers={"Retry-After": "Fri, 01 Aug 2025 00:00:00 GMT"}
         )
 
-        with patch.object(transport._session, "request", return_value=mock_resp):
-            with pytest.raises(RateLimited) as exc_info:
-                transport.request("GET", "/api/jobs/abc/status")
+        with (
+            patch.object(transport._session, "request", return_value=mock_resp),
+            pytest.raises(RateLimited) as exc_info,
+        ):
+            transport.request("GET", "/api/jobs/abc/status")
 
         assert exc_info.value.retry_after == 0
 
@@ -875,7 +901,7 @@ class TestAuthHeaderOnRequest:
         # by requests internally, so we verify it via the session object AND
         # confirm that the mock was actually called (not a no-op).
         assert mock_req.called, "session.request was never called"
-        _, call_kwargs = mock_req.call_args
+        _, _call_kwargs = mock_req.call_args
         # The extra per-request headers (Idempotency-Key) are in call_kwargs["headers"].
         # Session-level headers (Authorization) are accessed via transport._session.headers.
         assert transport._session.headers.get("Authorization") == "Bearer marqey_test_bearer_check"
@@ -902,13 +928,15 @@ class TestMalformedResponseBody:
         mock_resp = _mock_response(500, json_body=None)  # json() raises ValueError
         mock_resp.reason = "Internal Server Error"
 
-        with patch.object(transport._session, "request", return_value=mock_resp):
-            with pytest.raises(TransportError) as exc_info:
-                transport.request("GET", "/api/jobs/bad/status")
+        with (
+            patch.object(transport._session, "request", return_value=mock_resp),
+            pytest.raises(TransportError) as exc_info,
+        ):
+            transport.request("GET", "/api/jobs/bad/status")
 
         exc = exc_info.value
         assert exc.status == 500
-        assert not isinstance(exc, type(None))
+        assert not (exc is None)
 
     def test_non_2xx_with_malformed_json_raises_transport_error(self):
         """Non-2xx where json() raises an exception → TransportError, not a crash."""
@@ -920,9 +948,11 @@ class TestMalformedResponseBody:
         mock_resp.json.side_effect = ValueError("not valid JSON")
         mock_resp.headers = {}
 
-        with patch.object(transport._session, "request", return_value=mock_resp):
-            with pytest.raises(TransportError) as exc_info:
-                transport.request("GET", "/api/jobs/x/status")
+        with (
+            patch.object(transport._session, "request", return_value=mock_resp),
+            pytest.raises(TransportError) as exc_info,
+        ):
+            transport.request("GET", "/api/jobs/x/status")
 
         assert exc_info.value.status == 503
 
@@ -1025,14 +1055,16 @@ class TestConnectionErrorPhaseSplit:
             captured_keys.append(kwargs.get("headers", {}).get("Idempotency-Key", ""))
             raise _aborted_connection_error()
 
-        with patch.object(transport._session, "request", side_effect=side_effect):
-            with pytest.raises(TransportError) as excinfo:
-                transport.request(
-                    "POST",
-                    "/api/jobs/submit",
-                    json={"backend": "sv1"},
-                    idempotent_write=True,
-                )
+        with (
+            patch.object(transport._session, "request", side_effect=side_effect),
+            pytest.raises(TransportError) as excinfo,
+        ):
+            transport.request(
+                "POST",
+                "/api/jobs/submit",
+                json={"backend": "sv1"},
+                idempotent_write=True,
+            )
 
         assert len(captured_keys) == 1, f"Expected 1 attempt, got {len(captured_keys)}"
         assert captured_keys[0] != ""
@@ -1058,14 +1090,16 @@ class TestConnectionErrorPhaseSplit:
             post_send.__context__ = _connect_phase_connection_error()
             raise post_send
 
-        with patch.object(transport._session, "request", side_effect=side_effect):
-            with pytest.raises(TransportError) as excinfo:
-                transport.request(
-                    "POST",
-                    "/api/jobs/submit",
-                    json={"backend": "sv1"},
-                    idempotent_write=True,
-                )
+        with (
+            patch.object(transport._session, "request", side_effect=side_effect),
+            pytest.raises(TransportError) as excinfo,
+        ):
+            transport.request(
+                "POST",
+                "/api/jobs/submit",
+                json={"backend": "sv1"},
+                idempotent_write=True,
+            )
 
         assert len(captured_keys) == 1, f"Expected 1 attempt, got {len(captured_keys)}"
         assert excinfo.value.idempotency_key == captured_keys[0]
@@ -1080,15 +1114,17 @@ class TestConnectionErrorPhaseSplit:
             captured_keys.append(kwargs.get("headers", {}).get("Idempotency-Key", ""))
             raise _connect_phase_connection_error()
 
-        with patch.object(transport._session, "request", side_effect=side_effect):
-            with patch("marqov.platform._transport.time.sleep"):
-                with pytest.raises(TransportError):
-                    transport.request(
-                        "POST",
-                        "/api/jobs/submit",
-                        json={"backend": "sv1"},
-                        idempotent_write=True,
-                    )
+        with (
+            patch.object(transport._session, "request", side_effect=side_effect),
+            patch("marqov.platform._transport.time.sleep"),
+            pytest.raises(TransportError),
+        ):
+            transport.request(
+                "POST",
+                "/api/jobs/submit",
+                json={"backend": "sv1"},
+                idempotent_write=True,
+            )
 
         assert len(captured_keys) == 3, f"Expected 3 attempts, got {len(captured_keys)}"
         assert len(set(captured_keys)) == 1, (
@@ -1109,9 +1145,11 @@ class TestConnectionErrorPhaseSplit:
                 raise _aborted_connection_error()
             return success_resp
 
-        with patch.object(transport._session, "request", side_effect=side_effect):
-            with patch("marqov.platform._transport.time.sleep"):
-                result = transport.request("GET", "/api/jobs/j1/status")
+        with (
+            patch.object(transport._session, "request", side_effect=side_effect),
+            patch("marqov.platform._transport.time.sleep"),
+        ):
+            result = transport.request("GET", "/api/jobs/j1/status")
 
         assert result["status"] == "completed"
         assert call_count == 2
@@ -1130,9 +1168,11 @@ class TestConnectionErrorPhaseSplit:
                 raise _connect_phase_connection_error()
             return success_resp
 
-        with patch.object(transport._session, "request", side_effect=side_effect):
-            with patch("marqov.platform._transport.time.sleep"):
-                result = transport.request("GET", "/api/jobs/j1/status")
+        with (
+            patch.object(transport._session, "request", side_effect=side_effect),
+            patch("marqov.platform._transport.time.sleep"),
+        ):
+            result = transport.request("GET", "/api/jobs/j1/status")
 
         assert result["status"] == "pending"
         assert call_count == 2
@@ -1147,14 +1187,16 @@ class TestConnectionErrorPhaseSplit:
             captured_keys.append(kwargs.get("headers", {}).get("Idempotency-Key", ""))
             raise requests.exceptions.ReadTimeout("timed out")
 
-        with patch.object(transport._session, "request", side_effect=side_effect):
-            with pytest.raises(TransportError) as excinfo:
-                transport.request(
-                    "POST",
-                    "/api/jobs/submit",
-                    json={},
-                    idempotent_write=True,
-                )
+        with (
+            patch.object(transport._session, "request", side_effect=side_effect),
+            pytest.raises(TransportError) as excinfo,
+        ):
+            transport.request(
+                "POST",
+                "/api/jobs/submit",
+                json={},
+                idempotent_write=True,
+            )
 
         assert len(captured_keys) == 1
         assert captured_keys[0] in str(excinfo.value)
@@ -1170,14 +1212,16 @@ class TestConnectionErrorPhaseSplit:
             captured_keys.append(kwargs.get("headers", {}).get("Idempotency-Key", ""))
             raise requests.exceptions.ChunkedEncodingError("broken chunk")
 
-        with patch.object(transport._session, "request", side_effect=side_effect):
-            with pytest.raises(TransportError) as excinfo:
-                transport.request(
-                    "POST",
-                    "/api/jobs/submit",
-                    json={},
-                    idempotent_write=True,
-                )
+        with (
+            patch.object(transport._session, "request", side_effect=side_effect),
+            pytest.raises(TransportError) as excinfo,
+        ):
+            transport.request(
+                "POST",
+                "/api/jobs/submit",
+                json={},
+                idempotent_write=True,
+            )
 
         assert len(captured_keys) == 1
         assert captured_keys[0] in str(excinfo.value)
@@ -1202,9 +1246,8 @@ class TestRetryableStatusCodes:
 
         with patch.object(
             transport._session, "request", side_effect=responses
-        ) as mock_req:
-            with patch("marqov.platform._transport.time.sleep"):
-                result = transport.request("GET", "/api/jobs/j1/status")
+        ) as mock_req, patch("marqov.platform._transport.time.sleep"):
+            result = transport.request("GET", "/api/jobs/j1/status")
 
         assert result["status"] == "completed"
         assert mock_req.call_count == 2
@@ -1216,12 +1259,14 @@ class TestRetryableStatusCodes:
             503, {"error": {"code": "backend_retired", "message": "gone"}}
         )
 
-        with patch.object(
+        with (
+            patch.object(
             transport._session, "request", side_effect=[resp] * _MAX_RETRIES
-        ) as mock_req:
-            with patch("marqov.platform._transport.time.sleep"):
-                with pytest.raises(BackendUnavailable) as excinfo:
-                    transport.request("GET", "/api/jobs/j1/status")
+        ) as mock_req,
+            patch("marqov.platform._transport.time.sleep"),
+            pytest.raises(BackendUnavailable) as excinfo,
+        ):
+            transport.request("GET", "/api/jobs/j1/status")
 
         assert mock_req.call_count == _MAX_RETRIES
         assert excinfo.value.status == 503
@@ -1240,11 +1285,13 @@ class TestRetryableStatusCodes:
             captured_keys.append(kwargs.get("headers", {}).get("Idempotency-Key", ""))
             return responses[len(captured_keys) - 1]
 
-        with patch.object(transport._session, "request", side_effect=side_effect):
-            with patch("marqov.platform._transport.time.sleep"):
-                result = transport.request(
-                    "POST", "/api/jobs/submit", json={}, idempotent_write=True
-                )
+        with (
+            patch.object(transport._session, "request", side_effect=side_effect),
+            patch("marqov.platform._transport.time.sleep"),
+        ):
+            result = transport.request(
+                "POST", "/api/jobs/submit", json={}, idempotent_write=True
+            )
 
         assert result == {"job_id": "j1"}
         assert len(captured_keys) == 2
@@ -1255,9 +1302,11 @@ class TestRetryableStatusCodes:
         transport = Transport(api_key="marqey_test_x", base_url="http://test")
         resp = _mock_response(503, None)
 
-        with patch.object(transport._session, "request", return_value=resp) as mock_req:
-            with pytest.raises(TransportError):
-                transport.request("POST", "/api/jobs/j1/cancel", json={})
+        with (
+            patch.object(transport._session, "request", return_value=resp) as mock_req,
+            pytest.raises(TransportError),
+        ):
+            transport.request("POST", "/api/jobs/j1/cancel", json={})
 
         assert mock_req.call_count == 1
 
@@ -1266,9 +1315,11 @@ class TestRetryableStatusCodes:
         transport = Transport(api_key="marqey_test_x", base_url="http://test")
         resp = _mock_response(500, None)
 
-        with patch.object(transport._session, "request", return_value=resp) as mock_req:
-            with pytest.raises(TransportError):
-                transport.request("GET", "/api/jobs/j1/status")
+        with (
+            patch.object(transport._session, "request", return_value=resp) as mock_req,
+            pytest.raises(TransportError),
+        ):
+            transport.request("GET", "/api/jobs/j1/status")
 
         assert mock_req.call_count == 1
 
@@ -1291,10 +1342,12 @@ class TestRetryableStatusCodes:
                 )
             raise _connect_phase_connection_error()
 
-        with patch.object(transport._session, "request", side_effect=side_effect):
-            with patch("marqov.platform._transport.time.sleep"):
-                with pytest.raises(TransportError) as excinfo:
-                    transport.request("GET", "/api/jobs/j1/status")
+        with (
+            patch.object(transport._session, "request", side_effect=side_effect),
+            patch("marqov.platform._transport.time.sleep"),
+            pytest.raises(TransportError) as excinfo,
+        ):
+            transport.request("GET", "/api/jobs/j1/status")
 
         assert call_count == _MAX_RETRIES
         assert not isinstance(excinfo.value, BackendUnavailable)
@@ -1309,12 +1362,14 @@ class TestRetryableStatusCodes:
             headers={"Retry-After": "1"},
         )
 
-        with patch.object(
+        with (
+            patch.object(
             transport._session, "request", side_effect=[resp] * _MAX_RETRIES
-        ) as mock_req:
-            with patch("marqov.platform._transport.time.sleep") as mock_sleep:
-                with pytest.raises(RateLimited) as excinfo:
-                    transport.request("GET", "/api/jobs/j1/status")
+        ) as mock_req,
+            patch("marqov.platform._transport.time.sleep") as mock_sleep,
+            pytest.raises(RateLimited) as excinfo,
+        ):
+            transport.request("GET", "/api/jobs/j1/status")
 
         assert mock_req.call_count == _MAX_RETRIES
         assert excinfo.value.retry_after == 1
@@ -1329,12 +1384,14 @@ class TestRetryableStatusCodes:
             headers={"Retry-After": "600"},
         )
 
-        with patch.object(
+        with (
+            patch.object(
             transport._session, "request", side_effect=[resp] * _MAX_RETRIES
+        ),
+            patch("marqov.platform._transport.time.sleep") as mock_sleep,
+            pytest.raises(RateLimited) as excinfo,
         ):
-            with patch("marqov.platform._transport.time.sleep") as mock_sleep:
-                with pytest.raises(RateLimited) as excinfo:
-                    transport.request("GET", "/api/jobs/j1/status")
+            transport.request("GET", "/api/jobs/j1/status")
 
         assert excinfo.value.retry_after == 600
         assert mock_sleep.call_args_list == [call(0.5), call(1.0)]
@@ -1362,9 +1419,11 @@ class TestCancelUsesWritePolicy:
             call_count += 1
             raise _aborted_connection_error()
 
-        with patch.object(transport._session, "request", side_effect=side_effect):
-            with pytest.raises(TransportError):
-                job.cancel()
+        with (
+            patch.object(transport._session, "request", side_effect=side_effect),
+            pytest.raises(TransportError),
+        ):
+            job.cancel()
 
         assert call_count == 1, f"Expected 1 attempt, got {call_count}"
 
@@ -1396,9 +1455,11 @@ class TestNonJsonSuccessBody:
             200, "<html>captive portal</html>", {"Content-Type": "text/html"}
         )
 
-        with patch.object(transport._session, "request", return_value=resp) as mock_req:
-            with pytest.raises(TransportError) as exc_info:
-                transport.request("GET", "/api/meta")
+        with (
+            patch.object(transport._session, "request", return_value=resp) as mock_req,
+            pytest.raises(TransportError) as exc_info,
+        ):
+            transport.request("GET", "/api/meta")
 
         exc = exc_info.value
         assert isinstance(exc, MarqovPlatformError)
@@ -1417,9 +1478,11 @@ class TestNonJsonSuccessBody:
         transport = Transport(api_key="marqey_test_x", base_url="http://test")
         resp = _real_response(204, "")
 
-        with patch.object(transport._session, "request", return_value=resp):
-            with pytest.raises(TransportError) as exc_info:
-                transport.request("GET", "/api/meta")
+        with (
+            patch.object(transport._session, "request", return_value=resp),
+            pytest.raises(TransportError) as exc_info,
+        ):
+            transport.request("GET", "/api/meta")
 
         assert exc_info.value.status == 204
         assert exc_info.value.message == "non-JSON success body (HTTP 204)"
@@ -1430,9 +1493,11 @@ class TestNonJsonSuccessBody:
         transport = Transport(api_key="marqey_test_x", base_url="http://test")
         resp = _real_response(status, "<html>moved</html>", {"Content-Type": "text/html"})
 
-        with patch.object(transport._session, "request", return_value=resp):
-            with pytest.raises(TransportError) as exc_info:
-                transport.request("GET", "/api/meta")
+        with (
+            patch.object(transport._session, "request", return_value=resp),
+            pytest.raises(TransportError) as exc_info,
+        ):
+            transport.request("GET", "/api/meta")
 
         assert exc_info.value.status == status
         assert exc_info.value.message == (
@@ -1444,9 +1509,11 @@ class TestNonJsonSuccessBody:
         transport = Transport(api_key="marqey_test_x", base_url="http://test")
         resp = _real_response(200, "<html>portal</html>", {"Content-Type": "text/html"})
 
-        with patch.object(transport._session, "request", return_value=resp) as mock_req:
-            with pytest.raises(TransportError) as exc_info:
-                transport.request("POST", "/api/scripts", json={"x": 1})
+        with (
+            patch.object(transport._session, "request", return_value=resp) as mock_req,
+            pytest.raises(TransportError) as exc_info,
+        ):
+            transport.request("POST", "/api/scripts", json={"x": 1})
 
         sent_key = mock_req.call_args.kwargs["headers"]["Idempotency-Key"]
         assert exc_info.value.idempotency_key == sent_key
@@ -1481,15 +1548,12 @@ class TestRequestDeadline:
         # after: 2 s left), then before the second backoff (past deadline).
         with patch(
             "marqov.platform._transport.time.monotonic", side_effect=[0.0, 8.0, 20.0]
-        ):
-            with patch("marqov.platform._transport.time.sleep") as mock_sleep:
-                with patch.object(
-                    transport._session,
-                    "request",
-                    side_effect=requests.exceptions.ConnectionError("refused"),
-                ) as mock_req:
-                    with pytest.raises(TransportError):
-                        transport.request("GET", "/api/meta", deadline=10.0, timeout=5.0)
+        ), patch("marqov.platform._transport.time.sleep") as mock_sleep, patch.object(
+            transport._session,
+            "request",
+            side_effect=requests.exceptions.ConnectionError("refused"),
+        ) as mock_req, pytest.raises(TransportError):
+            transport.request("GET", "/api/meta", deadline=10.0, timeout=5.0)
 
         timeouts = [c.kwargs["timeout"] for c in mock_req.call_args_list]
         assert timeouts == [5.0, 2.0]
@@ -1498,14 +1562,12 @@ class TestRequestDeadline:
     def test_no_deadline_keeps_all_attempts(self):
         """Without a deadline the retry policy is unchanged."""
         transport = Transport(api_key="marqey_test_x", base_url="http://test")
-        with patch("marqov.platform._transport.time.sleep"):
-            with patch.object(
-                transport._session,
-                "request",
-                side_effect=requests.exceptions.ConnectionError("refused"),
-            ) as mock_req:
-                with pytest.raises(TransportError):
-                    transport.request("GET", "/api/meta")
+        with patch("marqov.platform._transport.time.sleep"), patch.object(
+            transport._session,
+            "request",
+            side_effect=requests.exceptions.ConnectionError("refused"),
+        ) as mock_req, pytest.raises(TransportError):
+            transport.request("GET", "/api/meta")
         assert mock_req.call_count == _MAX_RETRIES
 
 
@@ -1528,10 +1590,12 @@ class TestRetryAfterClamp:
             headers={"Retry-After": "-5"},
         )
 
-        with patch.object(transport._session, "request", return_value=resp):
-            with patch("marqov.platform._transport.time.sleep") as mock_sleep:
-                with pytest.raises(RateLimited) as exc_info:
-                    transport.request("GET", "/api/backends")
+        with (
+            patch.object(transport._session, "request", return_value=resp),
+            patch("marqov.platform._transport.time.sleep") as mock_sleep,
+            pytest.raises(RateLimited) as exc_info,
+        ):
+            transport.request("GET", "/api/backends")
 
         assert exc_info.value.retry_after == 0
         # Every sleep the transport took was non-negative.
@@ -1560,10 +1624,12 @@ class TestSessionLifecycle:
 
     def test_context_manager_closes_session_when_body_raises(self):
         transport = Transport(api_key="marqey_test_x", base_url="http://test")
-        with patch.object(transport._session, "close") as mock_close:
-            with pytest.raises(RuntimeError):
-                with transport:
-                    raise RuntimeError("boom")
+        with (
+            patch.object(transport._session, "close") as mock_close,
+            pytest.raises(RuntimeError),
+            transport,
+        ):
+            raise RuntimeError("boom")
         assert mock_close.call_count == 1
 
 

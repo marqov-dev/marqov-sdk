@@ -112,42 +112,49 @@ class TestRecentJobs:
     @pytest.mark.parametrize("limit", [0, 101, True, 2.0])
     def test_limit_outside_the_documented_range_is_refused_before_sending(self, limit):
         client = _client()
-        with patch.object(client._transport._session, "request") as req:
-            with pytest.raises(ValueError, match="limit"):
-                client.recent_jobs(limit=limit)
+        with (
+            patch.object(client._transport._session, "request") as req,
+            pytest.raises(ValueError, match="limit"),
+        ):
+            client.recent_jobs(limit=limit)
         req.assert_not_called()
 
     def test_non_json_success_body_raises_transport_error(self):
         client = _client()
-        with patch.object(client._transport._session, "request", return_value=_response(200)):
-            with pytest.raises(TransportError):
-                client.recent_jobs()
+        with (
+            patch.object(client._transport._session, "request", return_value=_response(200)),
+            pytest.raises(TransportError),
+        ):
+            client.recent_jobs()
 
     def test_unexpected_shape_raises_invalid_response(self):
         client = _client()
-        with patch.object(client._transport._session, "request",
-                          return_value=_response(200, {"data": {"id": JOB_A}})):
-            with pytest.raises(MarqovPlatformError) as info:
-                client.recent_jobs()
+        with (
+            patch.object(client._transport._session, "request",
+                          return_value=_response(200, {"data": {"id": JOB_A}})),
+            pytest.raises(MarqovPlatformError) as info,
+        ):
+            client.recent_jobs()
         assert info.value.code == "invalid_response"
 
     def test_429_surfaces_rate_limited_with_retry_after(self):
         client = _client()
         limited = _response(429, {"error": "Too many requests"}, headers={"Retry-After": "7"})
         with patch.object(client._transport._session, "request", return_value=limited), \
-                patch("marqov.platform._transport.time.sleep"):
-            with pytest.raises(RateLimited) as info:
-                client.recent_jobs()
+                patch("marqov.platform._transport.time.sleep"), pytest.raises(RateLimited) as info:
+            client.recent_jobs()
         assert info.value.retry_after == 7
 
     def test_deadline_stops_retries(self):
         """A passed deadline means one attempt and no backoff, as the transport documents."""
         client = _client()
         unavailable = _response(503, {"error": {"code": "unavailable", "message": "down", "status": 503}})
-        with patch.object(client._transport._session, "request", return_value=unavailable) as req, \
-                patch("marqov.platform._transport.time.sleep") as sleep:
-            with pytest.raises(MarqovPlatformError):
-                client.recent_jobs(deadline=time.monotonic() - 1)
+        with (
+            patch.object(client._transport._session, "request", return_value=unavailable) as req,
+            patch("marqov.platform._transport.time.sleep") as sleep,
+            pytest.raises(MarqovPlatformError),
+        ):
+            client.recent_jobs(deadline=time.monotonic() - 1)
         assert req.call_count == 1
         sleep.assert_not_called()
 
@@ -173,35 +180,40 @@ class TestProjects:
 
     def test_non_json_success_body_raises_transport_error(self):
         client = _client()
-        with patch.object(client._transport._session, "request", return_value=_response(200)):
-            with pytest.raises(TransportError):
-                client.projects()
+        with (
+            patch.object(client._transport._session, "request", return_value=_response(200)),
+            pytest.raises(TransportError),
+        ):
+            client.projects()
 
     def test_429_surfaces_rate_limited_with_retry_after(self):
         client = _client()
         limited = _response(429, {"error": "slow down"}, headers={"Retry-After": "12"})
         with patch.object(client._transport._session, "request", return_value=limited), \
-                patch("marqov.platform._transport.time.sleep"):
-            with pytest.raises(RateLimited) as info:
-                client.projects()
+                patch("marqov.platform._transport.time.sleep"), pytest.raises(RateLimited) as info:
+            client.projects()
         assert info.value.retry_after == 12
 
     def test_deadline_stops_retries(self):
         client = _client()
-        with patch.object(client._transport._session, "request",
-                          side_effect=requests.exceptions.ConnectionError("refused")) as req, \
-                patch("marqov.platform._transport.time.sleep") as sleep:
-            with pytest.raises(TransportError):
-                client.projects(deadline=time.monotonic() - 1)
+        with (
+            patch.object(client._transport._session, "request",
+                          side_effect=requests.exceptions.ConnectionError("refused")) as req,
+            patch("marqov.platform._transport.time.sleep") as sleep,
+            pytest.raises(TransportError),
+        ):
+            client.projects(deadline=time.monotonic() - 1)
         assert req.call_count == 1
         sleep.assert_not_called()
 
     def test_row_without_an_id_raises_invalid_response(self):
         client = _client()
-        with patch.object(client._transport._session, "request",
-                          return_value=_response(200, {"projects": [{"name": "x"}]})):
-            with pytest.raises(MarqovPlatformError) as info:
-                client.projects()
+        with (
+            patch.object(client._transport._session, "request",
+                          return_value=_response(200, {"projects": [{"name": "x"}]})),
+            pytest.raises(MarqovPlatformError) as info,
+        ):
+            client.projects()
         assert info.value.code == "invalid_response"
 
 
@@ -283,9 +295,11 @@ class TestProjectJobs:
     @pytest.mark.parametrize("value", [0, 101, True])
     def test_max_documents_outside_the_documented_range_is_refused(self, value):
         client = _client()
-        with patch.object(client._transport._session, "request") as req:
-            with pytest.raises(ValueError, match="max_documents"):
-                client.project_jobs(PROJECT, max_documents=value)
+        with (
+            patch.object(client._transport._session, "request") as req,
+            pytest.raises(ValueError, match="max_documents"),
+        ):
+            client.project_jobs(PROJECT, max_documents=value)
         req.assert_not_called()
 
     def test_project_with_no_linked_jobs_is_empty_not_team_jobs(self):
@@ -299,9 +313,11 @@ class TestProjectJobs:
 
     def test_project_id_must_be_a_uuid(self):
         client = _client()
-        with patch.object(client._transport._session, "request") as req:
-            with pytest.raises(ValueError, match="project_id"):
-                client.project_jobs("../jobs")
+        with (
+            patch.object(client._transport._session, "request") as req,
+            pytest.raises(ValueError, match="project_id"),
+        ):
+            client.project_jobs("../jobs")
         req.assert_not_called()
 
     def test_document_from_another_project_is_refused(self):
@@ -311,9 +327,11 @@ class TestProjectJobs:
             f"/api/projects/{PROJECT}/documents/{WORKSPACE}": _document(
                 WORKSPACE, JOB_A, project="99999999-9999-4999-8999-999999999999"),
         }
-        with patch.object(client._transport._session, "request", side_effect=_route(routes)):
-            with pytest.raises(MarqovPlatformError) as info:
-                client.project_jobs(PROJECT)
+        with (
+            patch.object(client._transport._session, "request", side_effect=_route(routes)),
+            pytest.raises(MarqovPlatformError) as info,
+        ):
+            client.project_jobs(PROJECT)
         assert info.value.code == "invalid_response"
 
     def test_status_for_a_different_job_is_refused(self):
@@ -323,17 +341,21 @@ class TestProjectJobs:
             f"/api/projects/{PROJECT}/documents/{WORKSPACE}": _document(WORKSPACE, JOB_A),
             f"/api/jobs/{JOB_A}/status": _job_row(JOB_B),
         }
-        with patch.object(client._transport._session, "request", side_effect=_route(routes)):
-            with pytest.raises(MarqovPlatformError) as info:
-                client.project_jobs(PROJECT)
+        with (
+            patch.object(client._transport._session, "request", side_effect=_route(routes)),
+            pytest.raises(MarqovPlatformError) as info,
+        ):
+            client.project_jobs(PROJECT)
         assert info.value.code == "invalid_response"
 
     def test_non_json_success_body_raises_transport_error(self):
         client = _client()
         routes = {f"/api/projects/{PROJECT}/documents": _response(200)}
-        with patch.object(client._transport._session, "request", side_effect=_route(routes)):
-            with pytest.raises(TransportError):
-                client.project_jobs(PROJECT)
+        with (
+            patch.object(client._transport._session, "request", side_effect=_route(routes)),
+            pytest.raises(TransportError),
+        ):
+            client.project_jobs(PROJECT)
 
     def test_429_on_a_status_read_surfaces_rate_limited(self):
         client = _client()
@@ -342,10 +364,12 @@ class TestProjectJobs:
             f"/api/projects/{PROJECT}/documents/{WORKSPACE}": _document(WORKSPACE, JOB_A),
             f"/api/jobs/{JOB_A}/status": _response(429, {"error": "slow"}, headers={"Retry-After": "3"}),
         }
-        with patch.object(client._transport._session, "request", side_effect=_route(routes)), \
-                patch("marqov.platform._transport.time.sleep"):
-            with pytest.raises(RateLimited) as info:
-                client.project_jobs(PROJECT)
+        with (
+            patch.object(client._transport._session, "request", side_effect=_route(routes)),
+            patch("marqov.platform._transport.time.sleep"),
+            pytest.raises(RateLimited) as info,
+        ):
+            client.project_jobs(PROJECT)
         assert info.value.retry_after == 3
 
     def test_deadline_is_passed_to_every_read(self):

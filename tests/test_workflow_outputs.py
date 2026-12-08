@@ -194,18 +194,17 @@ async def test_run_returns_decoded_task_outputs():
 
     from marqov.workflows.activity import execute_task, prepare_node_inputs
 
-    async with await WorkflowEnvironment.start_time_skipping() as env:
-        async with Worker(
-            env.client,
-            task_queue="marqov-workflows",
-            workflows=[JobWorkflow],
-            activities=[execute_task, prepare_node_inputs],
-            workflow_runner=UnsandboxedWorkflowRunner(),
-        ):
-            scalar = await numpy_scalar_workflow().run(env.client)
-            nested = await nested_numpy_workflow().run(env.client)
-            record = await dataclass_workflow().run(env.client)
-            enriched, _, _ = await dataclass_workflow().run_with_ids(env.client)
+    async with await WorkflowEnvironment.start_time_skipping() as env, Worker(
+        env.client,
+        task_queue="marqov-workflows",
+        workflows=[JobWorkflow],
+        activities=[execute_task, prepare_node_inputs],
+        workflow_runner=UnsandboxedWorkflowRunner(),
+    ):
+        scalar = await numpy_scalar_workflow().run(env.client)
+        nested = await nested_numpy_workflow().run(env.client)
+        record = await dataclass_workflow().run(env.client)
+        enriched, _, _ = await dataclass_workflow().run_with_ids(env.client)
 
     assert scalar == 3 and type(scalar) is int
 
@@ -244,15 +243,14 @@ async def test_run_returns_non_str_key_dict_with_its_keys():
 
     from marqov.workflows.activity import execute_task, prepare_node_inputs
 
-    async with await WorkflowEnvironment.start_time_skipping() as env:
-        async with Worker(
-            env.client,
-            task_queue="marqov-workflows",
-            workflows=[JobWorkflow],
-            activities=[execute_task, prepare_node_inputs],
-            workflow_runner=UnsandboxedWorkflowRunner(),
-        ):
-            result = await int_key_dict_workflow().run(env.client)
+    async with await WorkflowEnvironment.start_time_skipping() as env, Worker(
+        env.client,
+        task_queue="marqov-workflows",
+        workflows=[JobWorkflow],
+        activities=[execute_task, prepare_node_inputs],
+        workflow_runner=UnsandboxedWorkflowRunner(),
+    ):
+        result = await int_key_dict_workflow().run(env.client)
 
     assert result == {0: 0.3, 1: 0.7}
     assert all(type(k) is int for k in result)

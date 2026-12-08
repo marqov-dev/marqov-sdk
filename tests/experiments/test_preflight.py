@@ -180,9 +180,9 @@ class TestPreflightReportsOnlyWhatItDoes:
             estimated_circuits=10,
         )
         assert result.warnings == [
-            "WARNING: No cost estimate provided. "
+            ("WARNING: No cost estimate provided. "
             "The cost is recorded as 0 in the result. "
-            "This function does not check cost against a budget."
+            "This function does not check cost against a budget.")
         ]
 
     def test_budget_check_documented_as_platform_populated(self) -> None:

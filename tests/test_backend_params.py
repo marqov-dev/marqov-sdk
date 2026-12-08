@@ -140,7 +140,7 @@ def test_provider_routing_accepts_canonical_keys_without_rerouting_old_dicts(par
 def _offline_braket_provider():
     task = SimpleNamespace(
         id="offline-task",
-        metadata=lambda: {},
+        metadata=dict,
         result=lambda: SimpleNamespace(
             measurement_counts={"0": 4},
             measured_qubits=[0],
@@ -198,9 +198,11 @@ async def test_blank_s3_prefix_defaults_to_marqov_on_both_paths(prefix):
 
 def test_device_braket_still_requires_a_bucket():
     device = MarqovDevice("sv1", {"backend": "sv1", "device_arn": SV1_ARN})
-    with patch.object(MarqovDevice, "_get_provider_device", return_value=_offline_braket_provider()):
-        with pytest.raises(ValueError, match="s3_bucket"):
-            device.run(Circuit().x(0), shots=4)
+    with (
+        patch.object(MarqovDevice, "_get_provider_device", return_value=_offline_braket_provider()),
+        pytest.raises(ValueError, match="s3_bucket"),
+    ):
+        device.run(Circuit().x(0), shots=4)
 
 
 # ---------------------------------------------------------------------------

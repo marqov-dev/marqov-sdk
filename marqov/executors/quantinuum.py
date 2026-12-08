@@ -8,9 +8,10 @@ from __future__ import annotations
 
 import asyncio
 import time
-from functools import partial
+from collections.abc import Mapping
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any, Mapping
+from functools import partial
+from typing import TYPE_CHECKING, Any, ClassVar
 
 from marqov.executors._params import validate_seconds
 from marqov.executors.base import (
@@ -21,13 +22,14 @@ from marqov.executors.base import (
 )
 
 if TYPE_CHECKING:
-    from marqov.circuits import Circuit
     from pytket import Circuit as TketCircuit
-    from pytket.extensions.quantinuum.backends.api_wrappers import QuantinuumAPI
     from pytket.extensions.quantinuum import QuantinuumBackend
+    from pytket.extensions.quantinuum.backends.api_wrappers import QuantinuumAPI
     from pytket.extensions.quantinuum.backends.quantinuum import (
         QuantinuumBackendCompilationConfig,
     )
+
+    from marqov.circuits import Circuit
 
 @dataclass
 class QuantinuumExecutorConfig:
@@ -239,7 +241,7 @@ class QuantinuumExecutor(BaseExecutor):
             },
         )
 
-    _QUANTINUUM_STATUS_MAP = {
+    _QUANTINUUM_STATUS_MAP: ClassVar[dict[str, str]] = {
         "online": "online",
         "available": "online",
         "active": "online",
@@ -284,7 +286,7 @@ class QuantinuumExecutor(BaseExecutor):
             return DeviceStatus(
                 status=status, queue_depth=None, queue_time_seconds=None
             )
-        except Exception:
+        except Exception:  # noqa: BLE001 - an unreadable status maps to maintenance
             return DeviceStatus(
                 status="maintenance", queue_depth=None, queue_time_seconds=None
             )

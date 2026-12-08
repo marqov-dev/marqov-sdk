@@ -18,19 +18,18 @@ from __future__ import annotations
 import random
 import time
 from typing import Any
-from unittest.mock import MagicMock, call, patch
+from unittest.mock import MagicMock, patch
 
 import pytest
 
 from marqov.platform._models import PlatformResult
 from marqov.platform._transport import Transport
-from marqov.platform.errors import JobFailed, MarqovPlatformError
+from marqov.platform.errors import JobFailed
 from marqov.platform.job import (
-    Job,
     _SERVER_MAX_WAIT_SECONDS,
     _WAIT_MARGIN_SECONDS,
+    Job,
 )
-
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -307,17 +306,19 @@ class TestJobResultTimeout:
         t.request.return_value = _status_payload("pending")
         job = _make_job(t)
 
-        with patch("marqov.platform.job.time.sleep"):
-            with patch("marqov.platform.job.time.monotonic") as mock_mono:
-                # Simulate: first call returns 0.0 (start), subsequent calls
-                # return increasing values past the deadline.
-                mock_mono.side_effect = [
-                    0.0,   # deadline = 0.0 + 5.0 = 5.0
-                    4.9,   # remaining = 0.1 > 0 — first poll starts
-                    6.0,   # remaining check after poll → expired
-                ]
-                with pytest.raises(TimeoutError):
-                    job.result(timeout=5.0)
+        with (
+            patch("marqov.platform.job.time.sleep"),
+            patch("marqov.platform.job.time.monotonic") as mock_mono,
+        ):
+            # Simulate: first call returns 0.0 (start), subsequent calls
+            # return increasing values past the deadline.
+            mock_mono.side_effect = [
+                0.0,   # deadline = 0.0 + 5.0 = 5.0
+                4.9,   # remaining = 0.1 > 0 — first poll starts
+                6.0,   # remaining check after poll → expired
+            ]
+            with pytest.raises(TimeoutError):
+                job.result(timeout=5.0)
 
     def test_timeout_does_not_cancel_job(self):
         """When timeout occurs, cancel() is NOT called server-side."""
@@ -325,11 +326,13 @@ class TestJobResultTimeout:
         t.request.return_value = _status_payload("running")
         job = _make_job(t)
 
-        with patch("marqov.platform.job.time.sleep"):
-            with patch("marqov.platform.job.time.monotonic") as mock_mono:
-                mock_mono.side_effect = [0.0, 4.9, 6.0]
-                with pytest.raises(TimeoutError):
-                    job.result(timeout=5.0)
+        with (
+            patch("marqov.platform.job.time.sleep"),
+            patch("marqov.platform.job.time.monotonic") as mock_mono,
+        ):
+            mock_mono.side_effect = [0.0, 4.9, 6.0]
+            with pytest.raises(TimeoutError):
+                job.result(timeout=5.0)
 
         # Confirm no cancel call was made — only status calls
         for c in t.request.call_args_list:
@@ -648,9 +651,8 @@ class TestJobResultIntegration:
         ]
         job = _make_job(t)
 
-        with patch("marqov.platform.job.time.sleep"):
-            with pytest.raises(JobFailed) as exc_info:
-                job.result()
+        with patch("marqov.platform.job.time.sleep"), pytest.raises(JobFailed) as exc_info:
+            job.result()
 
         assert exc_info.value.code == "dispatch_failed"
 
@@ -720,9 +722,11 @@ class TestJobResultDeadline:
         job = Job(transport, "job-abc", rng=random.Random(0))
         start = time.monotonic()
         # Real sleeps: the transport's backoff must not run past the deadline.
-        with patch.object(transport._session, "request", side_effect=hang):
-            with pytest.raises(TimeoutError) as exc_info:
-                job.result(timeout=budget)
+        with (
+            patch.object(transport._session, "request", side_effect=hang),
+            pytest.raises(TimeoutError) as exc_info,
+        ):
+            job.result(timeout=budget)
         elapsed = time.monotonic() - start
 
         assert not isinstance(exc_info.value, TransportError)
@@ -746,9 +750,8 @@ class TestJobResultDeadline:
             transport._session,
             "request",
             side_effect=requests.exceptions.ConnectionError("refused"),
-        ):
-            with pytest.raises(TimeoutError):
-                job.result(timeout=budget)
+        ), pytest.raises(TimeoutError):
+            job.result(timeout=budget)
         elapsed = time.monotonic() - start
 
         # Before: the 0.5 s + 1.0 s backoff ran in full.
@@ -763,13 +766,15 @@ class TestJobResultDeadline:
         transport = Transport(api_key="marqey_test_x", base_url="http://test")
         job = Job(transport, "job-abc", rng=random.Random(0))
 
-        with patch.object(
+        with (
+            patch.object(
             transport._session,
             "request",
             side_effect=requests.exceptions.ConnectionError("refused"),
+        ),
+            patch("marqov.platform._transport.time.sleep"),
+            pytest.raises(TransportError) as exc_info,
         ):
-            with patch("marqov.platform._transport.time.sleep"):
-                with pytest.raises(TransportError) as exc_info:
-                    job.result(timeout=300.0)
+            job.result(timeout=300.0)
 
         assert not isinstance(exc_info.value, TimeoutError)

@@ -1,10 +1,9 @@
 """Guard the supported Python matrix and required CI gate against silent drift."""
 
 import json
-from pathlib import Path
 import runpy
-
 from importlib import import_module
+from pathlib import Path
 
 yaml = import_module("yaml")
 
@@ -25,8 +24,12 @@ def test_qualified_profiles_are_required_and_restrictions_are_explicit() -> None
     assert ci["python313-qualified"]["uses"] == "./.github/workflows/python-compatibility.yml"
     assert not matrix.get("continue-on-error", False)
     assert not ci["python313-qualified"].get("continue-on-error", False)
-    assert ci["python313-unsupported"]["continue-on-error"] is True
-    assert "python313-unsupported" not in ci["ci-success"]["needs"]
+    # The restricted profiles are required too: the job passes only while they
+    # fail on the known pyQuil restriction (tools/check_python313_restriction.py).
+    assert not ci["python313-unsupported"].get("continue-on-error", False)
+    assert "python313-unsupported" in ci["ci-success"]["needs"]
+    steps = [step.get("run", "") for step in ci["python313-unsupported"]["steps"]]
+    assert any("tools/check_python313_restriction.py" in run for run in steps)
 
 
 def test_published_evidence_covers_every_profile_without_failed_supported_paths() -> None:

@@ -8,8 +8,8 @@ import pytest
 from marqov import Circuit
 
 quil = pytest.importorskip("pyquil")
-from pyquil.gates import CNOT, CZ, H, RX, RY, RZ, S, SWAP, T, X, Y, Z  # noqa: E402
-from pyquil.simulation.tools import program_unitary  # noqa: E402
+from pyquil.gates import CNOT, CZ, RX, RY, RZ, SWAP, H, S, T, X, Y, Z
+from pyquil.simulation.tools import program_unitary
 
 
 @pytest.mark.parametrize("gate", [

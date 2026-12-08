@@ -33,7 +33,7 @@ _ROOT = Path(__file__).resolve().parent.parent
 if str(_ROOT) not in sys.path:
     sys.path.insert(0, str(_ROOT))
 
-from tests.test_no_private_references import (  # noqa: E402
+from tests.test_no_private_references import (
     _ALLOWED_ISSUE_REF,
     _BANNED,
     _BARE_ISSUE_REF,
@@ -65,7 +65,7 @@ def _git(repo: Path, *args: str) -> str:
 def _is_commit(repo: Path, rev: str) -> bool:
     result = subprocess.run(
         ["git", "-C", str(repo), "cat-file", "-e", f"{rev}^{{commit}}"],
-        capture_output=True,
+        capture_output=True, check=False,
     )
     return result.returncode == 0
 

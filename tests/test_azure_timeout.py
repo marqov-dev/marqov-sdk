@@ -4,7 +4,7 @@ import asyncio
 import logging
 import threading
 import time
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 from unittest.mock import Mock
 
@@ -16,8 +16,7 @@ from azure.quantum.qiskit.job import AzureQuantumJob
 from marqov.circuits import Circuit
 from marqov.executors.azure import AzureQuantumExecutor, AzureQuantumExecutorConfig
 
-
-BEGIN = datetime(2026, 10, 15, tzinfo=timezone.utc)
+BEGIN = datetime(2026, 10, 15, tzinfo=UTC)
 TIMED = {
     "begin_execution_time": BEGIN,
     "end_execution_time": BEGIN + timedelta(milliseconds=12),

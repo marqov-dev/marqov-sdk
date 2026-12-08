@@ -13,10 +13,10 @@ import asyncio
 import base64
 import json
 import logging
+from unittest.mock import MagicMock, patch
 
 import cloudpickle
 import pytest
-from unittest.mock import MagicMock, patch
 
 import marqov.workflows.activity as activity_mod
 from marqov.workflows.activity import MAX_STDERR_TAIL_BYTES, execute_task

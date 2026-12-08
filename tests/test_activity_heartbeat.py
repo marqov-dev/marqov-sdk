@@ -3,12 +3,10 @@ import asyncio
 import base64
 import json
 import time
-
-import pytest
-from unittest.mock import patch, MagicMock
+from unittest.mock import MagicMock, patch
 
 import cloudpickle
-from temporalio import activity
+import pytest
 
 from marqov.workflows.activity import execute_task
 
@@ -21,7 +19,7 @@ def _mock_activity_context():
     mock_info.activity_id = "test-activity"
     with patch("temporalio.activity.heartbeat") as mock_hb, \
          patch("temporalio.activity.info", return_value=mock_info), \
-         patch("temporalio.activity.logger") as mock_logger:
+         patch("temporalio.activity.logger"):
         yield mock_hb
 
 

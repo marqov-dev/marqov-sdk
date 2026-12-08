@@ -2,13 +2,14 @@
 
 import asyncio
 import importlib.metadata as md
-from importlib import import_module
 import json
-from pathlib import Path
 import sys
 import sysconfig
+from importlib import import_module
+from pathlib import Path
 
 import numpy as np
+
 import marqov
 from marqov import Circuit
 from marqov.executors import LocalExecutor
@@ -72,16 +73,17 @@ if profile in {
 
         assert callable(AzureQuantumProvider) and callable(AzureQuantumService)
 elif profile in {"pytket", "quantinuum"}:
-    assert np.allclose(getattr(circuit, "to_pytket")().get_unitary()[:, 0].reshape(2, 2), expected)
+    assert np.allclose(circuit.to_pytket().get_unitary()[:, 0].reshape(2, 2), expected)
     if profile == "quantinuum":
         QuantinuumBackend = import_module("pytket.extensions.quantinuum").QuantinuumBackend
 
         assert callable(QuantinuumBackend)
 elif profile == "qutip":
     qutip = import_module("qutip")
-    from marqov.qutip import record
     import contextlib
     import io
+
+    from marqov.qutip import record
 
     stream = io.StringIO()
     result = qutip.mesolve(qutip.sigmaz(), qutip.basis(2, 0), [0, 0.1], e_ops=[qutip.sigmaz()])

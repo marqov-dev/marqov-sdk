@@ -10,7 +10,6 @@ import asyncio
 import base64
 import json
 from typing import Any
-from unittest.mock import patch, MagicMock
 
 import cloudpickle
 import pytest

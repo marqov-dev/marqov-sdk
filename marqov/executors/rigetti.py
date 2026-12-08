@@ -458,7 +458,7 @@ class RigettiExecutor(BaseExecutor):
             available = {str(processor) for processor in processors}
             status = "online" if self.config.quantum_processor_id in available else "offline"
             return DeviceStatus(status=status, queue_depth=None, queue_time_seconds=None)
-        except Exception:
+        except Exception:  # noqa: BLE001 - an unreadable status maps to maintenance
             return DeviceStatus(status="maintenance", queue_depth=None, queue_time_seconds=None)
 
     def _list_processors_or_default(self) -> Any:

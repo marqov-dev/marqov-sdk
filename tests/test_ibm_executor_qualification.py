@@ -13,6 +13,7 @@ pytest.importorskip("qiskit_ibm_runtime")
 pytest.importorskip("qiskit_aer")
 import qiskit_ibm_runtime
 from qiskit_aer import AerSimulator
+
 from marqov.circuits import Circuit
 from marqov.executors import IBMExecutor, IBMExecutorConfig
 from marqov.executors.ibm import IBMExecutionError
