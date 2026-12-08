@@ -94,13 +94,20 @@ class LocalExecutor(BaseExecutor):
 
         Raises:
             TypeError: If any keyword option is supplied.
-            ValueError: If shots is not a positive integer.
+            ValueError: If shots is not a positive integer, or the circuit has
+                no qubits (``num_qubits == 0``), so there is nothing to measure.
         """
         reject_unsupported_options("LocalExecutor.execute()", kwargs)
         if isinstance(shots, bool) or not isinstance(shots, numbers.Integral) or shots <= 0:
             raise ValueError("shots must be a positive integer")
         shots = int(shots)
         circuit = self._validate_circuit(circuit)
+        if circuit.num_qubits == 0:
+            # A zero-width state has one amplitude, so sampling it would key
+            # every shot as '0', one character wider than the circuit
+            # (format(0, "00b") == "0"). Refuse, as LightningExecutor and
+            # MarqovDevice.run do, rather than report a qubit that is not there.
+            raise ValueError("LocalExecutor: the circuit has no qubits, so nothing to measure.")
 
         start_time = time.perf_counter()
 
