@@ -2,7 +2,7 @@
 
 Runs Marqov circuits locally on Clifft (Unitary Foundation), an exact
 simulator for Clifford circuits with a small number of non-Clifford gates.
-Install with ``pip install "marqov[clifft]"`` (also in ``[all]``); the pin is
+Install with ``pip install "marqov[clifft]"`` (not in ``[all]``); the pin is
 one tested Clifft release because Clifft's API and seeded sampling change
 between 0.x releases.
 
@@ -54,7 +54,12 @@ from importlib.metadata import PackageNotFoundError, version
 from typing import Any
 
 from marqov.circuits import Circuit
-from marqov.executors.base import BaseExecutor, DeviceStatus, ExecutionResult, reject_unsupported_options
+from marqov.executors.base import (
+    BaseExecutor,
+    DeviceStatus,
+    ExecutionResult,
+    reject_unsupported_options,
+)
 
 # The release the executor and its tests were qualified against. Kept equal to
 # the pin in pyproject.toml; a different installed version refuses to run.

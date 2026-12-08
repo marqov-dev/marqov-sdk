@@ -121,7 +121,7 @@ pip install "marqov[qutip]"
 # PennyLane interop and the Lightning CPU executor (lightning.qubit)
 pip install "marqov[pennylane]"
 
-# Clifft exact near-Clifford simulator (ClifftExecutor; also in [all])
+# Clifft exact near-Clifford simulator (ClifftExecutor; not in [all])
 pip install "marqov[clifft]"
 
 # Combine selected frameworks
@@ -252,7 +252,7 @@ For QiliSim sampling seeds and repeatability limits, see [QiliSDK seed support](
 
 `ClifftExecutor` (Unitary Foundation's exact near-Clifford simulator, local) is
 opt-in and used directly rather than through a provider name: install
-`marqov[clifft]` or `marqov[all]` (pinned `clifft==0.14.0`). It suits wide
+`marqov[clifft]` (pinned `clifft==0.14.0`; not in `marqov[all]`). It suits wide
 circuits whose non-Clifford gates keep the active state narrow, and is slower
 than a statevector simulator on small circuits or when the active state grows
 close to the full width. See the

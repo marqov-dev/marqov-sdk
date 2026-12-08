@@ -10,7 +10,7 @@ release.
 ### Added
 
 - **`ClifftExecutor`, an opt-in exact near-Clifford simulator.** Install with
-  `pip install "marqov[clifft]"` (also in `[all]`), which pins `clifft==0.14.0`;
+  `pip install "marqov[clifft]"` (not in `[all]`), which pins `clifft==0.14.0`;
   the executor refuses any other installed Clifft version. It samples every
   qubit of a noiseless gate circuit with counts keyed qubit 0 leftmost, takes a
   `seed` option, and records versions, seed, the requested and selected

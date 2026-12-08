@@ -7,7 +7,7 @@ gates. It is opt-in: it is never the default executor, and nothing runs on it
 unless you create a `ClifftExecutor`.
 
 ```bash
-pip install "marqov[clifft]"   # also included in marqov[all]
+pip install "marqov[clifft]"   # not included in marqov[all]
 ```
 
 The extra pins `clifft==0.14.0`, the release the executor is tested against.
@@ -15,7 +15,8 @@ Clifft's API and seeded sampling change between 0.x releases, so the executor
 refuses to run on any other installed version (`ClifftUnavailableError`) rather
 than guess. Wheels exist for macOS arm64 (macOS 15 or later), Linux
 x86_64/aarch64 and Windows x86_64; on other platforms the extra installs nothing
-and the executor reports itself offline.
+and the executor reports itself offline. Because of that platform limit,
+`marqov[all]` does not include it (see [Installing Marqov](installation.md)).
 
 ```python
 import asyncio
