@@ -40,6 +40,7 @@ does. `tests/test_installation_doc.py` checks this table against
 | `pennylane` | `Circuit.to_pennylane()` and `from_pennylane()`, and `LightningExecutor` with `lightning.qubit` | Yes | See the [Lightning guide](lightning.md) |
 | `lightning-kokkos` | `LightningExecutor` with `lightning.kokkos` | No | Linux x86_64 and aarch64, macOS arm64 |
 | `cudaq` | `CudaqExecutor` (CUDA-Q) | No | The CUDA-Q runtime installs on Linux only; elsewhere only the Qiskit conversion it uses is installed |
+| `clifft` | `ClifftExecutor` (exact near-Clifford simulation), pinned to `clifft==0.14.0`; see the [Clifft guide](clifft.md) | No | Wheels for macOS arm64, Linux x86_64 and aarch64, Windows x86_64; elsewhere the extra installs nothing |
 | `qutip` | QuTiP solvers and `marqov.qutip.record` | Yes | |
 | `openqasm` | `Circuit.to_openqasm()` and `from_openqasm()`, and `client.submit(Circuit)` to the hosted platform | Yes | |
 | `watch` | A live, coloured table for `marqov watch` | No | Without it, `marqov watch` prints plain text |
@@ -52,7 +53,8 @@ does. `tests/test_installation_doc.py` checks this table against
 `[all]` holds the frameworks and providers that install from PyPI on every
 platform Marqov supports. It leaves out:
 
-- packages that install only on some platforms (`cudaq`, `lightning-kokkos`);
+- packages that install only on some platforms (`cudaq`, `lightning-kokkos`,
+  `clifft`);
 - `watch`, which only changes how `marqov watch` looks.
 
 `tests/test_installation_doc.py` checks the first rule: no requirement in
