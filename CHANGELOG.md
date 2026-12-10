@@ -39,6 +39,10 @@ release.
 
 ### Fixed
 
+- **`LocalExecutor` counts for a circuit with no qubits.** `Circuit()` gave
+  `{"0": shots}`, a one-character key for a circuit of width 0. It now gives
+  `{"": shots}`, so every key has `num_qubits` characters as documented on
+  `Circuit.num_qubits`.
 - **`marqov run --arg` binds by name.** `--arg b=2 --arg a=1` used to call
   `run(2, 1)`: the names were dropped and the values passed in the order
   given. Values now bind to the workflow's `run()` parameters by name and
