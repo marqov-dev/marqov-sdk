@@ -7,6 +7,27 @@ release.
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-10
+
+### Upgrading
+
+- **`marqov run --arg` binds by name.** A script that relied on the order of
+  its `--arg` flags, not their names, now sends different values:
+  `--arg b=2 --arg a=1` calls `run(a=1, b=2)` (it called `run(2, 1)`). An
+  unknown name, a repeated name or a missing required parameter now exits 1
+  instead of starting the workflow.
+- **The CLI stops waiting after 30 seconds** for a connection to Temporal.
+  Pass `--timeout SECONDS` to `marqov run`, `status` or `list` to change the
+  limit.
+- **A task receives its arguments as they were at the call.** A workflow
+  that changed a mutable object after passing it to a task, and relied on the
+  task seeing the change, now gets the earlier value. This applies where you
+  run the workflow with this SDK. A workflow submitted with `submit_native()`
+  runs with the SDK version in the hosted platform's images, which can be
+  older.
+- No runtime dependency changes. `ClifftExecutor` needs the new
+  `marqov[clifft]` extra, which `marqov[all]` does not include.
+
 ### Added
 
 - **`ClifftExecutor`, an opt-in exact near-Clifford simulator.** Install with
