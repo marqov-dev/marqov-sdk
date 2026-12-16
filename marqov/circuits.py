@@ -1677,15 +1677,24 @@ class Circuit:
         if width > (getattr(self, "_declared_width", None) or 0):
             self._declared_width = width
 
+    @staticmethod
+    def _validated_qubit_label(qubit: object) -> int:
+        """Return ``qubit`` as an int, or raise the documented label error."""
+        if isinstance(qubit, (bool, np.bool_)) or not isinstance(qubit, Integral) or qubit < 0:
+            raise ValueError(
+                f"Circuit qubit labels must be nonnegative integers, got {qubit!r}"
+            )
+        return int(qubit)
+
     def _inferred_width(self) -> int:
         """Return the width the gates alone imply: the largest index touched, plus one."""
-        qubits = self._qf.qubits
-        for qubit in qubits:
-            if isinstance(qubit, (bool, np.bool_)) or not isinstance(qubit, Integral) or qubit < 0:
-                raise ValueError(
-                    f"Circuit qubit labels must be nonnegative integers, got {qubit!r}"
-                )
-        return int(max(qubits)) + 1 if qubits else 0
+        width = 0
+        for op in self._qf:
+            for qubit in op.qubits:
+                width = max(width, self._validated_qubit_label(qubit) + 1)
+        for qubit in self._qf.qubits:
+            width = max(width, self._validated_qubit_label(qubit) + 1)
+        return width
 
     def _drop_inner_identities(self) -> None:
         """Drop imported identity gates on wires below the largest other index.
@@ -1709,13 +1718,15 @@ class Circuit:
         A wire whose only gates are identities is in state 0 as surely as an
         untouched one, so it is an identity wire too.
         """
+        width = self.num_qubits
         touched = {int(q) for op in self._qf if not isinstance(op, qf.I) for q in op.qubits}
-        return [qubit for qubit in range(self.num_qubits) if qubit not in touched]
+        return [qubit for qubit in range(width) if qubit not in touched]
 
     def _unnamed_qubits(self) -> list[int]:
         """Return the indices below the width that no operation names at all."""
+        width = self.num_qubits
         named = {int(qubit) for qubit in self._qf.qubits}
-        return [qubit for qubit in range(self.num_qubits) if qubit not in named]
+        return [qubit for qubit in range(width) if qubit not in named]
 
     def _wide_qf(self) -> qf.Circuit:
         """Return the QuantumFlow circuit declared on qubits ``0..num_qubits-1``."""
