@@ -7,6 +7,14 @@ release.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Qubit labels are validated on every gate.** A label hidden behind an equal
+  integer (``x(0).x(False)`` or ``x(1).x(1.0)``) used to be accepted because
+  only the deduplicated label set was checked. Non-integer labels such as
+  ``None`` now raise the documented ``ValueError`` from ``simulate()`` and
+  executor runs instead of ``TypeError``.
+
 ## [0.13.0] - 2026-12-10
 
 ### Upgrading
