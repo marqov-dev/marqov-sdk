@@ -91,10 +91,13 @@ def sweep(angles):
 The current release is on [PyPI](https://pypi.org/project/marqov/). The
 [changelog](https://github.com/marqov-dev/marqov-sdk/blob/main/CHANGELOG.md) lists every change by release, with an Upgrading
 section for anything that can alter existing code. If you are upgrading from
-0.11.x, read the [0.12.0 release notes](https://github.com/marqov-dev/marqov-sdk/blob/main/docs/releases/0.12.0.md)
-first: Qiskit and OpenQASM imports keep the declared qubits, so counts keys can
-get wider, and Azure Quantum needs the `marqov[azure]` extra. From 0.10.x, read
-the [0.11.0 release notes](https://github.com/marqov-dev/marqov-sdk/blob/main/docs/releases/0.11.0.md) as well.
+0.12.x, read the [0.13.0 release notes](https://github.com/marqov-dev/marqov-sdk/blob/main/docs/releases/0.13.0.md)
+first: `marqov run --arg` binds by name, and a task receives its arguments as
+they were when it was called. From 0.11.x, read the
+[0.12.0 release notes](https://github.com/marqov-dev/marqov-sdk/blob/main/docs/releases/0.12.0.md)
+as well: Qiskit and OpenQASM imports keep the declared qubits, so counts keys
+can get wider, and Azure Quantum needs the `marqov[azure]` extra. From 0.10.x,
+read the [0.11.0 release notes](https://github.com/marqov-dev/marqov-sdk/blob/main/docs/releases/0.11.0.md) too.
 
 ```bash
 pip install marqov
@@ -120,6 +123,9 @@ pip install "marqov[qutip]"
 
 # PennyLane interop and the Lightning CPU executor (lightning.qubit)
 pip install "marqov[pennylane]"
+
+# Clifft exact near-Clifford simulator (ClifftExecutor; not in [all])
+pip install "marqov[clifft]"
 
 # Combine selected frameworks
 pip install "marqov[qutip,qiskit]"
@@ -246,6 +252,14 @@ result = await executor.execute(circuit, shots=1000)
 ---
 
 For QiliSim sampling seeds and repeatability limits, see [QiliSDK seed support](https://github.com/marqov-dev/marqov-sdk/blob/main/docs/qilisdk.md).
+
+`ClifftExecutor` (Unitary Foundation's exact near-Clifford simulator, local) is
+opt-in and used directly rather than through a provider name: install
+`marqov[clifft]` (pinned `clifft==0.14.0`; not in `marqov[all]`). It suits wide
+circuits whose non-Clifford gates keep the active state narrow, and is slower
+than a statevector simulator on small circuits or when the active state grows
+close to the full width. See the
+[Clifft guide](https://github.com/marqov-dev/marqov-sdk/blob/main/docs/clifft.md).
 
 ## Circuit Interop
 
