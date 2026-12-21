@@ -105,8 +105,8 @@ class LocalExecutor(BaseExecutor):
         if circuit.num_qubits == 0:
             # A zero-width state has one amplitude, so sampling it would key
             # every shot as '0', one character wider than the circuit
-            # (format(0, "00b") == "0"). Refuse, as LightningExecutor and
-            # MarqovDevice.run do, rather than report a qubit that is not there.
+            # (format(0, "00b") == "0"). Refuse, as LightningExecutor does,
+            # rather than report a qubit that is not there.
             raise ValueError("LocalExecutor: the circuit has no qubits, so nothing to measure.")
 
         start_time = time.perf_counter()
