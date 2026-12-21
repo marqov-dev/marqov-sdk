@@ -7,6 +7,15 @@ release.
 
 ## [Unreleased]
 
+### Fixed
+
+- **`LocalExecutor` refuses a circuit with no qubits.** `Circuit()` and
+  `Circuit(num_qubits=0)` returned counts keyed `"0"`, one character wider
+  than the circuit and the same as a one-qubit run. They now raise
+  `ValueError`. A circuit that declares a width but has no gates still runs:
+  `Circuit(num_qubits=3)` returns `{"000": shots}`. First reported in
+  marqov-sdk#335 by Sanjana Kumari.
+
 ## [0.13.0] - 2026-12-10
 
 ### Upgrading

@@ -136,6 +136,20 @@ class TestLocalExecutor:
         assert replay.counts == result.counts
 
     @pytest.mark.asyncio
+    @pytest.mark.parametrize("circuit", [Circuit(), Circuit(num_qubits=0)])
+    async def test_zero_width_circuit_is_refused(self, circuit: Circuit) -> None:
+        """A circuit with no qubits is refused, not sampled as a one-qubit '0'."""
+        with pytest.raises(ValueError, match="no qubits"):
+            await LocalExecutor().execute(circuit, shots=10)
+
+    @pytest.mark.asyncio
+    async def test_declared_width_without_gates_keys_every_qubit(self) -> None:
+        """A declared width with no gates still samples its identity wires."""
+        result = await LocalExecutor().execute(Circuit(num_qubits=3), shots=10)
+
+        assert result.counts == {"000": 10}
+
+    @pytest.mark.asyncio
     async def test_execute_records_none_seed_when_unseeded(self) -> None:
         """An unseeded executor records seed None rather than omitting it."""
         result = await LocalExecutor().execute(Circuit().x(0), shots=10)
