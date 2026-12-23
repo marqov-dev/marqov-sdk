@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_qualified_profiles_are_required_and_restrictions_are_explicit() -> None:
-    ci = yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text())["jobs"]
+    ci = yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8"))["jobs"]
     matrix = yaml.safe_load((ROOT / ".github/workflows/python-compatibility.yml").read_text())[
         "jobs"
     ]["qualify"]
@@ -30,6 +30,17 @@ def test_qualified_profiles_are_required_and_restrictions_are_explicit() -> None
     assert "python313-unsupported" in ci["ci-success"]["needs"]
     steps = [step.get("run", "") for step in ci["python313-unsupported"]["steps"]]
     assert any("tools/check_python313_restriction.py" in run for run in steps)
+
+
+def test_windows_suite_is_required_and_cannot_hide_a_failure() -> None:
+    ci = yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8"))["jobs"]
+    windows = ci["test-windows"]
+    assert windows["runs-on"] == "windows-latest"
+    assert "test-windows" in ci["ci-success"]["needs"]
+    assert not windows.get("continue-on-error", False)
+    assert not any(step.get("continue-on-error", False) for step in windows["steps"])
+    runs = [step.get("run", "") for step in windows["steps"]]
+    assert any("pytest tests/ " in run and "--ignore" not in run for run in runs)
 
 
 def test_published_evidence_covers_every_profile_without_failed_supported_paths() -> None:

@@ -236,10 +236,19 @@ def _read_child_output(
     size 0 and then never stops reading, and a FIFO blocks the event loop on
     open. So the file is opened without following links and without blocking,
     must be a regular file, and at most ``limit`` bytes are read from it.
+    Windows has neither open flag: there a link is refused before the open (the
+    child and its descendants are dead by now, so nothing can swap the file in
+    between), and its filesystem holds no FIFOs. ``O_BINARY`` exists only on
+    Windows, where a descriptor otherwise translates line endings.
     These failures are the task's own doing, so retrying cannot help.
     """
+    flags = os.O_RDONLY | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_BINARY", 0)
     try:
-        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+        if hasattr(os, "O_NOFOLLOW"):
+            flags |= os.O_NOFOLLOW
+        elif stat.S_ISLNK(os.lstat(path).st_mode):
+            raise OSError(errno.ELOOP, os.strerror(errno.ELOOP))
+        fd = os.open(path, flags)
     except FileNotFoundError:
         return None
     except OSError as exc:
@@ -268,21 +277,27 @@ def _read_child_output(
 
 
 def _kill_process_group(proc: asyncio.subprocess.Process) -> None:
-    """SIGKILL the child's whole process group.
+    """Kill the child and everything it started.
 
-    ``start_new_session=True`` makes pgid == pid, so grandchildren die with it
-    instead of lingering (mirrors dwave_executor._kill_process_group).
+    On POSIX this SIGKILLs the child's process group: ``start_new_session=True``
+    makes pgid == pid, so grandchildren die with it instead of lingering.
+    Windows has no process groups to kill. There only the child is killed, and
+    the job object it joined at startup ends its descendants with it (see
+    ``_task_child._end_descendants_with_this_process``).
     Safe to call after the child has exited: a group with no members left
     raises ProcessLookupError, and ``proc.kill()`` on a reaped child is a no-op
     or raises ProcessLookupError, both of which are swallowed.
     """
-    try:
-        os.killpg(proc.pid, signal.SIGKILL)
-    except (ProcessLookupError, PermissionError):
+    if hasattr(os, "killpg"):
         try:
-            proc.kill()
-        except ProcessLookupError:
+            os.killpg(proc.pid, signal.SIGKILL)
+            return
+        except (ProcessLookupError, PermissionError):
             pass
+    try:
+        proc.kill()
+    except ProcessLookupError:
+        pass
 
 
 @activity.defn

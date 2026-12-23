@@ -299,40 +299,148 @@ async def test_heartbeat_fires_during_child(mock_activity_ctx):
 
 
 @pytest.mark.asyncio
-async def test_cancel_kills_child(mock_activity_ctx):
-    """When the activity task is cancelled, the child process group is killed."""
-    killed_pids: list[int] = []
-    real_killpg = os.killpg
+async def test_cancel_kills_child(mock_activity_ctx, tmp_path):
+    """Cancelling the activity ends the task body and any process it started.
 
-    def spy_killpg(pgid: int, sig: int) -> None:
-        killed_pids.append(pgid)
-        try:
-            real_killpg(pgid, sig)
-        except (ProcessLookupError, PermissionError):
-            pass
+    Each process appends to its own file until it dies, so a file that stops
+    growing means the process is gone. This holds on every platform, whatever
+    call does the killing.
+    """
+    ticks = {"child": tmp_path / "child", "grandchild": tmp_path / "grandchild"}
+    paths = {name: str(path) for name, path in ticks.items()}
 
-    def very_slow_fn() -> int:
-        import time
-        time.sleep(60)
-        return 0
+    def ticks_until_killed() -> None:
+        import subprocess as _subprocess
+        import sys as _sys
+        import time as _time
 
-    func_ref = _enc(very_slow_fn)
-    args_json = json.dumps([])
-    kwargs_json = json.dumps({})
-
-    with patch("marqov.workflows.activity.os.killpg", side_effect=spy_killpg):
-        task = asyncio.create_task(
-            execute_task("node-cancel", func_ref, args_json, kwargs_json)
+        # Bounded, so a failing test leaves nothing running for long.
+        code = (
+            "import sys, time\n"
+            "for _ in range(600):\n"
+            "    with open(sys.argv[1], 'a') as f: f.write('x')\n"
+            "    time.sleep(0.05)\n"
         )
-        # Give the child time to start
-        await asyncio.sleep(0.5)
-        task.cancel()
-        with pytest.raises(asyncio.CancelledError):
-            await task
+        _subprocess.Popen([_sys.executable, "-c", code, paths["grandchild"]])
+        for _ in range(600):
+            with open(paths["child"], "a") as handle:
+                handle.write("x")
+            _time.sleep(0.05)
 
-    assert len(killed_pids) >= 1, (
-        "Expected os.killpg to be called when activity was cancelled"
+    def sizes() -> dict[str, int]:
+        return {name: p.stat().st_size if p.exists() else 0 for name, p in ticks.items()}
+
+    task = asyncio.create_task(
+        execute_task("node-cancel", _enc(ticks_until_killed), json.dumps([]), json.dumps({}))
     )
+    deadline = time.monotonic() + 30
+    while not all(sizes().values()):
+        assert not task.done(), f"the task ended before it was cancelled: {task}"
+        assert time.monotonic() < deadline, f"the processes never started: {sizes()}"
+        await asyncio.sleep(0.05)
+
+    task.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+
+    await asyncio.sleep(0.5)  # let a write already in progress land
+    before = sizes()
+    await asyncio.sleep(1)
+    assert sizes() == before, "a process of the cancelled task is still running"
+
+
+class _WithoutPosixNames:
+    """The ``os`` or ``signal`` module without the names Windows does not define."""
+
+    _MISSING = frozenset({"killpg", "O_NOFOLLOW", "O_NONBLOCK", "SIGKILL"})
+
+    def __init__(self, module: Any) -> None:
+        self._module = module
+
+    def __getattr__(self, name: str) -> Any:
+        if name in self._MISSING:
+            raise AttributeError(f"module {self._module.__name__!r} has no attribute {name!r}")
+        return getattr(self._module, name)
+
+
+@pytest.fixture
+def without_posix_names(monkeypatch):
+    """Let any platform run the activity's Windows branches."""
+    import signal
+
+    import marqov.workflows.activity as activity_mod
+
+    monkeypatch.setattr(activity_mod, "os", _WithoutPosixNames(os))
+    monkeypatch.setattr(activity_mod, "signal", _WithoutPosixNames(signal))
+
+
+@pytest.mark.asyncio
+async def test_task_succeeds_without_posix_only_names(mock_activity_ctx, without_posix_names):
+    """Killing the leftovers and reading the result must not need POSIX-only names."""
+
+    def seven() -> int:
+        return 7
+
+    result_json = await execute_task("node-win", _enc(seven), json.dumps([]), json.dumps({}))
+    assert json.loads(result_json) == {"node_id": "node-win", "result": 7}
+
+
+@pytest.mark.asyncio
+async def test_cancel_kills_child_without_killpg(
+    mock_activity_ctx, without_posix_names, tmp_path
+):
+    """Without ``os.killpg`` a cancelled activity still kills the task's own process."""
+    ticks = tmp_path / "ticks"
+    path = str(ticks)
+
+    def ticks_until_killed() -> None:
+        import time as _time
+
+        for _ in range(600):
+            with open(path, "a") as handle:
+                handle.write("x")
+            _time.sleep(0.05)
+
+    task = asyncio.create_task(
+        execute_task("node-win-cancel", _enc(ticks_until_killed), json.dumps([]), json.dumps({}))
+    )
+    deadline = time.monotonic() + 30
+    while not ticks.exists():
+        assert not task.done(), f"the task ended before it was cancelled: {task}"
+        assert time.monotonic() < deadline, "the task never started"
+        await asyncio.sleep(0.05)
+    task.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+
+    await asyncio.sleep(0.5)  # let a write already in progress land
+    before = ticks.stat().st_size
+    await asyncio.sleep(1)
+    assert ticks.stat().st_size == before, "the cancelled task is still running"
+
+
+def test_symlinked_output_is_rejected_without_o_nofollow(without_posix_names, tmp_path):
+    """Without ``O_NOFOLLOW`` a link is still refused, not followed."""
+    import marqov.workflows.activity as activity_mod
+
+    target = tmp_path / "planted.json"
+    target.write_text("planted")
+    link = tmp_path / "result.json"
+    _symlink_or_skip(link, target)
+    with pytest.raises(ApplicationError, match="symlink"):
+        activity_mod._read_child_output(link, 100, "node")
+
+
+def _symlink_or_skip(link: Path, target: Path) -> None:
+    """Create ``link``, or skip where this Windows account may not create links."""
+    try:
+        link.symlink_to(target)
+    except OSError as exc:
+        # 1314: ERROR_PRIVILEGE_NOT_HELD. Windows allows links only to an
+        # administrator or with Developer Mode on.
+        if getattr(exc, "winerror", None) != 1314:
+            raise
+        pytest.skip("this Windows account may not create symlinks")
 
 
 # ---------------------------------------------------------------------------
@@ -548,6 +656,7 @@ async def test_symlinked_child_output_is_not_followed(mock_activity_ctx, tmp_pat
     target = tmp_path / "planted.json"
     target.write_text(json.dumps({"node_id": "node-link", "result": 1, "error": "planted"}))
     target_path = str(target)
+    _symlink_or_skip(tmp_path / "probe", target)
 
     def plants_symlink() -> None:
         workdir = Path(os.environ["MARQOV_TASK_WORKDIR"])
@@ -558,6 +667,9 @@ async def test_symlinked_child_output_is_not_followed(mock_activity_ctx, tmp_pat
     assert output_name in str(error) and "symlink" in str(error)
 
 
+@pytest.mark.skipif(
+    not hasattr(os, "mkfifo"), reason="Windows has no FIFOs in the filesystem (no os.mkfifo)"
+)
 @pytest.mark.asyncio
 @pytest.mark.parametrize("output_name", ["result.json", "error.json"])
 async def test_fifo_child_output_is_rejected_without_blocking(mock_activity_ctx, output_name):
@@ -613,8 +725,13 @@ async def test_directory_child_output_is_rejected(mock_activity_ctx, output_name
     with patch.object(activity_mod.os, "open", side_effect=recording_open):
         error = await _run_task_expecting_rejection(plants_directory, "node-dir")
 
-    assert output_name in str(error) and "regular file" in str(error)
-    assert opened
+    assert output_name in str(error)
+    if sys.platform == "win32":  # os.open refuses a directory there
+        assert "could not be opened" in str(error)
+        assert not opened
+    else:
+        assert "regular file" in str(error)
+        assert opened
     for fd in opened:
         with pytest.raises(OSError):
             os.fstat(fd)

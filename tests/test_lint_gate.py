@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_lint_is_required_by_the_ci_success_gate() -> None:
-    jobs = yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text())["jobs"]
+    jobs = yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8"))["jobs"]
     assert "lint" in jobs["ci-success"]["needs"]
     assert not jobs["lint"].get("continue-on-error", False)
     steps = " ".join(step.get("run", "") for step in jobs["lint"]["steps"])

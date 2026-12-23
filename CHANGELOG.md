@@ -7,6 +7,20 @@ release.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Workflow tasks run on Windows.** `execute_task` called `os.killpg` after
+  every task and opened its result with `os.O_NOFOLLOW` and `os.O_NONBLOCK`,
+  none of which exist on Windows, so every task failed there with
+  `AttributeError`, and a cancelled one was left running. On Windows a task's
+  process now joins a job object that ends whatever it started when it ends.
+  Behaviour on Linux and macOS does not change. This affects people who run
+  the workflow engine themselves; hosted jobs do not use it.
+
+### Changed
+
+- CI runs the test suite on Windows (Python 3.12), and the check is required.
+
 ## [0.13.0] - 2026-12-10
 
 ### Upgrading
