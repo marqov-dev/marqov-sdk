@@ -833,13 +833,27 @@ def test_build_child_env_fail_closed_no_allowlist_env_var():
         "when MARQOV_SCRUB_ALLOWLIST was unset — this is NOT fail-closed!"
     )
 
-    # Only keys from the minimal-safe allowlist (plus HOME/TMPDIR overrides) should be present.
-    allowed_keys = set(_MINIMAL_SAFE_DEFAULT) | {"HOME", "TMPDIR", "MARQOV_TASK_WORKDIR"}
+    # Only keys from the minimal-safe allowlist (plus HOME/TMPDIR overrides, and
+    # SYSTEMROOT on Windows) should be present.
+    allowed_keys = set(_MINIMAL_SAFE_DEFAULT) | {
+        "HOME", "TMPDIR", "MARQOV_TASK_WORKDIR", "SYSTEMROOT",
+    }
     unexpected = {k for k in child_env if k not in allowed_keys}
     assert not unexpected, (
         f"build_child_env included unexpected keys when using minimal-safe fallback: "
         f"{unexpected}"
     )
+
+
+@pytest.mark.parametrize("allowlist", ["", "PATH"])
+def test_build_child_env_keeps_systemroot(tmp_path, allowlist):
+    """Windows cannot load its socket library without SYSTEMROOT, so ``import
+    asyncio`` fails (WinError 10106) and no child starts, whatever a host allows."""
+    from marqov.workflows._child_env import build_child_env
+
+    host = {"SYSTEMROOT": r"C:\Windows", "MARQOV_SCRUB_ALLOWLIST": allowlist}
+    with patch.dict(os.environ, host):
+        assert build_child_env(tmp_path)["SYSTEMROOT"] == r"C:\Windows"
 
 
 # ---------------------------------------------------------------------------

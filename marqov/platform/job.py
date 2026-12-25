@@ -59,6 +59,10 @@ _WAIT_MARGIN_SECONDS = 5
 #: Exponential-backoff cap (seconds) between client polls.
 _MAX_BACKOFF_SECONDS = 10.0
 
+#: How far :func:`time.monotonic` can lag: about 16 ms on Windows, nanoseconds
+#: on Linux and macOS.
+_CLOCK_TICK_SECONDS = time.get_clock_info("monotonic").resolution
+
 
 # ---------------------------------------------------------------------------
 # Job
@@ -252,7 +256,9 @@ class Job:
             except TransportError as exc:
                 # A poll cut short by the deadline is a timeout, not a
                 # transport fault; one that failed earlier propagates as is.
-                if time.monotonic() >= deadline:
+                # Within a clock tick counts: a sleep up to the deadline can
+                # end with the clock still reading just short of it.
+                if time.monotonic() >= deadline - _CLOCK_TICK_SECONDS:
                     raise TimeoutError(timeout_message) from exc
                 raise
             self._last_status = resp

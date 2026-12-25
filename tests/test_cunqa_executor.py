@@ -350,7 +350,9 @@ async def test_execution_time_excludes_teardown() -> None:
     result = await executor.execute(bell_state(), shots=1000)
     wall_ms = (time.monotonic() - start) * 1000
 
-    assert result.execution_time_ms <= wall_ms - drop_s * 1000
+    # The clock may lag by one tick (about 16 ms on Windows).
+    tick_ms = time.get_clock_info("monotonic").resolution * 1000
+    assert result.execution_time_ms <= wall_ms - drop_s * 1000 + tick_ms
 
 
 @pytest.mark.asyncio

@@ -15,6 +15,7 @@ Mock fixtures reproduce the platform's observable HTTP API contract:
 
 from __future__ import annotations
 
+import math
 import random
 import time
 from typing import Any
@@ -734,7 +735,8 @@ class TestJobResultDeadline:
         assert "did not complete within" in str(exc_info.value)
         # One attempt used the whole budget; no retry starts after it.
         assert len(seen_timeouts) == 1, seen_timeouts
-        assert seen_timeouts[0] <= budget
+        # deadline - now can exceed the budget by floating-point rounding.
+        assert seen_timeouts[0] <= budget + 1e-6
         # Before: 3 attempts x 2.0 s plus 1.5 s backoff.
         assert elapsed < budget + 0.3, f"elapsed {elapsed:.2f}s on a {budget}s budget"
 
@@ -756,6 +758,29 @@ class TestJobResultDeadline:
 
         # Before: the 0.5 s + 1.0 s backoff ran in full.
         assert elapsed < budget + 0.3, f"elapsed {elapsed:.2f}s on a {budget}s budget"
+
+    def test_deadline_is_recognised_on_a_coarse_clock(self, monkeypatch):
+        """Sleeping up to the deadline can leave a coarse clock one tick short of it.
+
+        Windows' monotonic clock advances in steps of about 16 ms. The retries
+        then all run in that last tick, and the failure must still be a timeout.
+        """
+        import requests
+
+        tick = 1 / 64
+        now = [100.001]
+        monkeypatch.setattr("marqov.platform.job._CLOCK_TICK_SECONDS", tick, raising=False)
+        monkeypatch.setattr(time, "monotonic", lambda: math.floor(now[0] / tick) * tick)
+        monkeypatch.setattr(time, "sleep", lambda s: now.__setitem__(0, now[0] + s))
+
+        transport = Transport(api_key="marqey_test_x", base_url="http://test")
+        job = Job(transport, "job-abc", rng=random.Random(0))
+        with patch.object(
+            transport._session,
+            "request",
+            side_effect=requests.exceptions.ConnectionError("refused"),
+        ), pytest.raises(TimeoutError):
+            job.result(timeout=0.3)
 
     def test_transport_failure_inside_deadline_propagates(self):
         """A transport failure well before the deadline is not converted."""
