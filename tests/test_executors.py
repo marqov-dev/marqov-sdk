@@ -1197,7 +1197,7 @@ class TestProviderListDocSync:
     def test_readme_supported_backends_table_mentions_every_provider(self) -> None:
         """README.md's "Supported Backends" table must have a row for every provider."""
         readme_path = Path(__file__).resolve().parent.parent / "README.md"
-        readme = readme_path.read_text()
+        readme = readme_path.read_text(encoding="utf-8")
 
         start = readme.index("## Supported Backends")
         end = readme.index("\n---", start)
@@ -1213,7 +1213,7 @@ class TestProviderListDocSync:
         status cells carry install caveats and the first cells carry parentheticals.
         """
         readme_path = Path(__file__).resolve().parent.parent / "README.md"
-        readme = readme_path.read_text()
+        readme = readme_path.read_text(encoding="utf-8")
 
         start = readme.index("## Supported Backends")
         end = readme.index("\n---", start)

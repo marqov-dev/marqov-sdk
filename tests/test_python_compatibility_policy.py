@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_qualified_profiles_are_required_and_restrictions_are_explicit() -> None:
-    ci = yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text())["jobs"]
+    ci = yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8"))["jobs"]
     matrix = yaml.safe_load((ROOT / ".github/workflows/python-compatibility.yml").read_text())[
         "jobs"
     ]["qualify"]

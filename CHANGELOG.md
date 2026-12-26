@@ -7,6 +7,21 @@ release.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Workflow tasks run on Windows.** `execute_task` called `os.killpg` after
+  every task and opened its result with `os.O_NOFOLLOW` and `os.O_NONBLOCK`,
+  none of which exist on Windows, so every task failed there with
+  `AttributeError`, and a cancelled one was left running. The task's process
+  also could not start, because its environment left out `SYSTEMROOT`; that
+  variable is now always passed through. On Windows a task's process now joins
+  a job object that ends whatever it started when it ends.
+  Behaviour on Linux and macOS does not change. This affects people who run
+  the workflow engine themselves; hosted jobs do not use it.
+- **`Job.result()` raises `TimeoutError` at its deadline on Windows too.** The
+  Windows clock moves in steps of about 16 ms, so when requests kept failing
+  until the deadline it could raise `TransportError` instead.
+
 ## [0.13.0] - 2026-12-10
 
 ### Upgrading

@@ -38,6 +38,12 @@ _MINIMAL_SAFE_DEFAULT: tuple[str, ...] = (
     "TMPDIR",
 )
 
+# Passed through even when a host's allowlist omits it. Windows finds its socket
+# library through it: without it ``import asyncio`` fails (WinError 10106) and no
+# child can start. It holds the Windows directory, not a secret, and is not set
+# on Linux or macOS.
+_REQUIRED_ON_WINDOWS = "SYSTEMROOT"
+
 _ALLOWLIST_ENV_VAR = "MARQOV_SCRUB_ALLOWLIST"
 
 _TMP_ROOT = Path(tempfile.gettempdir())
@@ -88,7 +94,7 @@ def build_child_env(
     Returns:
         A dict suitable for ``env=`` in ``asyncio.create_subprocess_exec``.
     """
-    allowlist = _read_allowlist()
+    allowlist = (*_read_allowlist(), _REQUIRED_ON_WINDOWS)
     env: dict[str, str] = {k: os.environ[k] for k in allowlist if k in os.environ}
 
     # Per-job isolated dirs — child writes here, never to real HOME/TMPDIR.

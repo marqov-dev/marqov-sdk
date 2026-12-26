@@ -372,8 +372,8 @@ def test_nesting_depth_boundary_matches_the_shared_fixture():
 
 def test_the_documented_example_is_the_example_file_verbatim():
     root = Path(__file__).resolve().parent.parent
-    example = (root / "examples" / "platform_native_workflow.py").read_text()
-    guide = (root / "docs" / "platform-client" / "native-workflows.md").read_text()
+    example = (root / "examples" / "platform_native_workflow.py").read_text(encoding="utf-8")
+    guide = (root / "docs" / "platform-client" / "native-workflows.md").read_text(encoding="utf-8")
     marker = "<!-- example: examples/platform_native_workflow.py (checked verbatim by tests) -->\n```python\n"
     start = guide.index(marker) + len(marker)
     assert guide[start:guide.index("```", start)] == example
