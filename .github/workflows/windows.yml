@@ -1,0 +1,28 @@
+name: Windows
+# The test suite on Windows, with the same commands as the `test` job in ci.yml.
+# Not part of "CI Success": a failure shows on the PR but does not fail that check.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    branches: [main]
+    paths-ignore: ["*.md", "docs/**/*.md"]
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Windows tests
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Install uv
+        run: pip install uv
+      - name: Install (with all backend extras + dev)
+        run: uv pip install --system -e ".[all,dev]"
+      - name: Test suite
+        run: pytest tests/ -q

@@ -1526,12 +1526,20 @@ class TestRequestDeadline:
         """A fast failure retries only while the deadline has not passed."""
         import time
 
+        real_sleep = time.sleep
+        # The Windows clock moves in ~16 ms steps, so it can still read before
+        # the deadline after sleeping up to it: sleep one step longer.
+        tick = time.get_clock_info("monotonic").resolution
+
         transport = Transport(api_key="marqey_test_x", base_url="http://test")
-        with patch.object(
-            transport._session,
-            "request",
-            side_effect=requests.exceptions.ConnectionError("refused"),
-        ) as mock_req:
+        with (
+            patch("time.sleep", side_effect=lambda seconds: real_sleep(seconds + tick)),
+            patch.object(
+                transport._session,
+                "request",
+                side_effect=requests.exceptions.ConnectionError("refused"),
+            ) as mock_req,
+        ):
             start = time.monotonic()
             with pytest.raises(TransportError):
                 transport.request("GET", "/api/meta", deadline=start + 0.05)

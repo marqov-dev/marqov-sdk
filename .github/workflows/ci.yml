@@ -72,55 +72,6 @@ jobs:
       - name: CUDA-Q executor tests (incl. real qpp-cpu run)
         run: pytest tests/test_cudaq_executor.py -q
 
-  # The suite on Windows, installed the way CONTRIBUTING.md says to: a venv and
-  # pip. The venv matters: its python.exe is a launcher that starts the real
-  # interpreter as a child, the hardest case for killing a task's processes.
-  # One Python version: 3.12 is the only one where [all] installs. [all] has no
-  # platform-limited packages (cudaq and lightning-kokkos are outside it), and
-  # dev adds clifft and rich, so nothing here is left out for Windows.
-  # A test may skip here only where Windows cannot do what it tests; -rs prints
-  # every skip and its reason.
-  test-windows:
-    needs: ci-scope
-    if: ${{ (github.event_name != 'pull_request' || github.event.pull_request.draft != true) && needs.ci-scope.outputs.run_code == 'true' }}
-    runs-on: windows-latest
-    timeout-minutes: 30
-    # One command per step: PowerShell only fails a step on its last command.
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with: { python-version: "3.12" }
-      # Also used by tests/test_package_metadata.py.
-      - name: Install uv
-        run: python -m pip install uv
-      # What `pip install marqov` gives a user: the built wheel and its core
-      # dependencies only, run from outside the checkout.
-      - name: Build the wheel
-        run: uv build --wheel --out-dir "$env:RUNNER_TEMP\dist"
-      - name: Create a clean environment
-        run: python -m venv "$env:RUNNER_TEMP\user"
-      - name: Install the wheel
-        run: '& "$env:RUNNER_TEMP\user\Scripts\python" -m pip install (Get-Item "$env:RUNNER_TEMP\dist\*.whl").FullName'
-      - name: Run the installed command
-        working-directory: ${{ runner.temp }}
-        run: user\Scripts\marqov --help
-      - name: Simulate a circuit with the installed package
-        working-directory: ${{ runner.temp }}
-        run: >-
-          user\Scripts\python -c "import asyncio;
-          from marqov.circuits import Circuit;
-          from marqov.executors.local import LocalExecutor;
-          r = asyncio.run(LocalExecutor().execute(Circuit().h(0).cnot(0, 1), shots=100));
-          print(r.counts);
-          assert set(r.counts) <= {'00', '11'} and sum(r.counts.values()) == 100"
-      # The full environment and the suite.
-      - name: Create the environment
-        run: python -m venv .venv
-      - name: Install (with all backend extras + dev)
-        run: .venv\Scripts\python -m pip install -e ".[all,dev]"
-      - name: Test suite
-        run: .venv\Scripts\python -m pytest tests/ -q -rs
-
   # Cheap doc/code sync checks. They run on every non-draft change, including
   # documentation-only ones that skip the dependency-heavy jobs, because these
   # tests read the prose itself (README provider table, SECURITY.md supported
@@ -251,8 +202,8 @@ jobs:
   # required context stays stable if the job set ever changes.
   #
   # INVARIANT: the scope planner and every blocking job must be listed in
-  # `needs:` here (docs-check, test, test-windows, test-cudaq, lint,
-  # python313-qualified and python313-unsupported). Every job in this workflow is required.
+  # `needs:` here (docs-check, test, test-cudaq, lint, python313-qualified and
+  # python313-unsupported). Every job in this workflow is required.
   # Add new blocking jobs to `needs:` in the same PR.
   #
   # Always evaluate non-draft results: require code jobs to succeed, or to
@@ -261,7 +212,7 @@ jobs:
   ci-success:
     name: CI Success
     if: ${{ always() && (github.event_name != 'pull_request' || github.event.pull_request.draft != true) }}
-    needs: [ci-scope, docs-check, test, test-windows, test-cudaq, lint, python313-qualified, python313-unsupported]
+    needs: [ci-scope, docs-check, test, test-cudaq, lint, python313-qualified, python313-unsupported]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

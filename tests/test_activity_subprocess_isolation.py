@@ -719,7 +719,8 @@ async def test_directory_child_output_is_rejected(mock_activity_ctx, output_name
 
     def recording_open(*args: Any, **kwargs: Any) -> int:
         fd = real_open(*args, **kwargs)
-        opened.append(fd)
+        if Path(args[0]).name == output_name:  # subprocess opens os.devnull too
+            opened.append(fd)
         return fd
 
     with patch.object(activity_mod.os, "open", side_effect=recording_open):

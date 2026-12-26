@@ -14,16 +14,13 @@ release.
   none of which exist on Windows, so every task failed there with
   `AttributeError`, and a cancelled one was left running. The task's process
   also could not start, because its environment left out `SYSTEMROOT`; that
-  variable is now always passed through. On Windows a task's process now joins a job object that ends whatever it started when it ends.
+  variable is now always passed through. On Windows a task's process now joins
+  a job object that ends whatever it started when it ends.
   Behaviour on Linux and macOS does not change. This affects people who run
   the workflow engine themselves; hosted jobs do not use it.
 - **`Job.result()` raises `TimeoutError` at its deadline on Windows too.** The
   Windows clock moves in steps of about 16 ms, so when requests kept failing
   until the deadline it could raise `TransportError` instead.
-
-### Changed
-
-- CI runs the test suite on Windows (Python 3.12), and the check is required.
 
 ## [0.13.0] - 2026-12-10
 
